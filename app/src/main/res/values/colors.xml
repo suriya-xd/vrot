@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FFF4FBFA</color>
+    <color name="ic_launcher_background">#FF006A6A</color>
+    <!-- Overlay chip: M3 secondary container of the baseline scheme. -->
+    <color name="overlay_chip_bg">#FFCCE8E7</color>
+    <color name="overlay_chip_fg">#FF051F1F</color>
+    <color name="widget_preview_bg">#FFF4FBFA</color>
+    <color name="widget_preview_number">#FF006A6A</color>
+    <color name="widget_preview_text">#FF3F4948</color>
+</resources>

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "yt_shorts",
+      "label": "YouTube Shorts",
+      "package": "com.google.android.youtube",
+      "matchers": [
+        { "type": "viewId", "value": "com.google.android.youtube:id/reel_recycler" },
+        { "type": "viewId", "value": "com.google.android.youtube:id/reel_player_page_container" }
+      ],
+      "advanceSignal": { "type": "scroll", "viewId": "com.google.android.youtube:id/reel_recycler" },
+      "note": "Starting point from the spec; confirm with the Rule Inspector."
+    },
+    {
+      "id": "ig_reels",
+      "label": "Instagram Reels",
+      "package": "com.instagram.android",
+      "matchers": [
+        { "type": "viewId", "value": "com.instagram.android:id/clips_viewer_view_pager" }
+      ],
+      "advanceSignal": { "type": "scroll", "viewId": "com.instagram.android:id/clips_viewer_view_pager" },
+      "note": "Starting point from the spec; confirm with the Rule Inspector."
+    },
+    {
+      "id": "fb_reels",
+      "label": "Facebook Reels",
+      "package": "com.facebook.katana",
+      "matchers": [
+        { "type": "viewId", "value": "com.facebook.katana:id/reels_viewer_container" }
+      ],
+      "note": "Unverified guess; it matches nothing until confirmed with the Rule Inspector."
+    },
+    {
+      "id": "snap_spotlight",
+      "label": "Snapchat Spotlight",
+      "package": "com.snapchat.android",
+      "matchers": [
+        { "type": "viewId", "value": "com.snapchat.android:id/spotlight_container" }
+      ],
+      "note": "Unverified guess; it matches nothing until confirmed with the Rule Inspector."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker image for launchers without previewLayout (before Android 12): a rounded tile with a big number bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/widget_preview_bg" android:pathData="M16,0h40a16,16 0,0 1,16 16v40a16,16 0,0 1,-16 16h-40a16,16 0,0 1,-16 -16v-40a16,16 0,0 1,16 -16z" />
+    <path android:fillColor="@color/widget_preview_number" android:pathData="M24,18h24a4,4 0,0 1,4 4v12a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-12a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="@color/widget_preview_text" android:pathData="M20,44h32a2,2 0,0 1,0 4h-32a2,2 0,0 1,0 -4z" />
+    <path android:fillColor="@color/widget_preview_text" android:pathData="M26,52h20a2,2 0,0 1,0 4h-20a2,2 0,0 1,0 -4z" />
+</vector>

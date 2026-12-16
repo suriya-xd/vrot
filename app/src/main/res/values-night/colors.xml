@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FF0E1514</color>
+    <color name="overlay_chip_bg">#FF324B4B</color>
+    <color name="overlay_chip_fg">#FFCCE8E7</color>
+    <color name="widget_preview_bg">#FF1A2120</color>
+    <color name="widget_preview_number">#FF4CDADA</color>
+    <color name="widget_preview_text">#FFBEC9C8</color>
+</resources>

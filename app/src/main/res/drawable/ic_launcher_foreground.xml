@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hourglass inside the 66dp safe zone of a 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,32h32v4h-3v6c0,5 -4,9 -9,12c5,3 9,7 9,12v6h3v4h-32v-4h3v-6c0,-5 4,-9 9,-12c-5,-3 -9,-7 -9,-12v-6h-3z" />
+    <path
+        android:fillColor="#FF006A6A"
+        android:pathData="M45,36v6c0,3.5 3,6.5 9,9.5c6,-3 9,-6 9,-9.5v-6zM54,58c-6,3 -9,6 -9,9v5h18v-5c0,-3 -3,-6 -9,-9z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,72v-4c0,-2 3,-4 7,-6c4,2 7,4 7,6v4z" />
+</vector>
