@@ -2,13 +2,11 @@ package com.suriya.wellness.data.shortform
 
 import com.suriya.wellness.data.db.ShortformSurfaceSettingEntity
 import com.suriya.wellness.data.model.SurfaceMode
-import com.suriya.wellness.engine.EngineTestClock
 import com.suriya.wellness.rules.Matcher
 import com.suriya.wellness.rules.MatcherType
 import com.suriya.wellness.rules.ShortformRule
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SurfaceModesTest {
@@ -20,26 +18,20 @@ class SurfaceModesTest {
         assertEquals(SurfaceMode.BLOCK, resolved.getValue("yt_shorts").mode)
         assertEquals(SurfaceMode.OFF, resolved.getValue("snap_spotlight").mode)
         assertEquals(SurfaceMode.OFF, resolved.getValue("moj").mode) // Owner-added rules start off.
-        assertEquals(0, resolved.getValue("yt_shorts").dailyBypassLimit) // Spec: no bypass by default.
     }
 
     @Test
-    fun `stored settings win and the pause limit is capped at 5`() {
-        val rows = listOf(ShortformSurfaceSettingEntity("yt_shorts", SurfaceMode.COUNT, 9))
-        assertEquals(SurfaceSetting(SurfaceMode.COUNT, 5), SurfaceModes.resolve(listOf(rule("yt_shorts")), rows).getValue("yt_shorts"))
+    fun `stored settings win`() {
+        val rows = listOf(ShortformSurfaceSettingEntity("yt_shorts", SurfaceMode.COUNT))
+        assertEquals(SurfaceSetting(SurfaceMode.COUNT), SurfaceModes.resolve(listOf(rule("yt_shorts")), rows).getValue("yt_shorts"))
     }
 
     @Test
-    fun `a pause lasts five minutes`() {
-        val clock = EngineTestClock()
-        val store = BypassStore(clock)
-        assertFalse(store.isPaused("yt_shorts"))
-        store.pause("yt_shorts")
-        clock.elapsed += 5 * 60_000 - 1
-        assertTrue(store.isPaused("yt_shorts"))
-        assertEquals(1L, store.remainingMs("yt_shorts"))
-        clock.elapsed += 1
-        assertFalse(store.isPaused("yt_shorts"))
-        assertFalse(store.isPaused("ig_reels"))
+    fun `edits queued by older builds still read, and a pause-only one counts as none`() {
+        fun row(mode: String) = ShortformSurfaceSettingEntity(
+            "ig_reels", SurfaceMode.BLOCK, 0, """{"mode":"$mode","dailyBypassLimit":4,"effectiveFrom":"2026-12-17"}""",
+        )
+        assertEquals(PendingSurface(SurfaceMode.OFF, "2026-12-17"), SurfaceModes.pending(row("OFF")))
+        assertNull(SurfaceModes.pending(row("BLOCK")))
     }
 }

@@ -42,7 +42,8 @@ data class ShortformRuleEntity(
 data class ShortformSurfaceSettingEntity(
     @PrimaryKey val ruleId: String,
     val mode: SurfaceMode,
-    val dailyBypassLimit: Int,
+    /** Unused since 0.4 (pauses became the daily watch time); kept so the schema stays the same. */
+    val dailyBypassLimit: Int = 0,
     /** Strict mode: a loosening edit waiting for its day (JSON PendingSurface). Added in v2. */
     val pendingJson: String? = null,
 )

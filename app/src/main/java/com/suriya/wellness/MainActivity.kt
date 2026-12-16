@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var appInfo: AppInfoProvider
 
-    /** Set when the widget asks for the Short-form stats screen; cleared once it is shown. */
+    /** Set when the widget asks for the Shorts tab; cleared once it is shown. */
     private var openShortform by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** From the widget: open on the Short-form stats screen. */
+        /** From the widget: open on the Shorts tab. */
         const val ACTION_OPEN_SHORTFORM = "com.suriya.wellness.action.OPEN_SHORTFORM"
 
         // Same scrims androidx.activity uses by default for 3-button navigation.

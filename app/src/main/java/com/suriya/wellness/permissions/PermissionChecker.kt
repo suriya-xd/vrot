@@ -46,7 +46,6 @@ class PermissionChecker @Inject constructor(
         exactAlarms = canScheduleExactAlarms(),
         batteryUnrestricted = context.getSystemService(PowerManager::class.java)
             ?.isIgnoringBatteryOptimizations(context.packageName) == true,
-        overlay = Settings.canDrawOverlays(context),
     )
 
     fun hasUsageAccess(): Boolean {

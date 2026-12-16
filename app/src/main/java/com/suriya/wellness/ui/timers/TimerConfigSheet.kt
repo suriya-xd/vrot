@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
@@ -22,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -43,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,7 +100,7 @@ fun TimerConfigSheet(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TimerConfigContent(
+internal fun TimerConfigContent(
     ui: TimerConfigUi,
     onEdit: ((TimedAppConfig) -> TimedAppConfig) -> Unit,
     onCooldown: (Int) -> Unit,
@@ -114,6 +118,7 @@ private fun TimerConfigContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { AppIcon(ui.packageName) },
             supportingContent = { Text(stringResource(if (ui.isNew) R.string.timer_new else R.string.timer_edit)) },
         ) { Text(ui.label, style = MaterialTheme.typography.titleLarge) }
@@ -136,41 +141,50 @@ private fun TimerConfigContent(
 
         StepSlider(stringResource(R.string.timer_session), TimedAppConfig.SESSION_STEPS, c.sessionMin) { m -> onEdit { it.copy(sessionMin = m) } }
         StepSlider(stringResource(R.string.timer_cooldown), TimedAppConfig.COOLDOWN_STEPS, c.cooldownMin, onChange = onCooldown)
-        StepSlider(
-            stringResource(R.string.timer_reset_gap),
-            TimedAppConfig.COOLDOWN_STEPS,
-            c.resetGapMin,
-            help = stringResource(R.string.timer_reset_gap_help),
-        ) { m -> onEdit { it.copy(resetGapMin = m) } }
-
-        Text(stringResource(R.string.timer_warn), style = MaterialTheme.typography.titleMedium)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            TimedAppConfig.WARN_STEPS.forEachIndexed { i, minutes ->
-                SegmentedButton(
-                    selected = c.warnMin == minutes,
-                    onClick = { onEdit { it.copy(warnMin = minutes) } },
-                    shape = SegmentedButtonDefaults.itemShape(i, TimedAppConfig.WARN_STEPS.size),
-                ) { Text(warnLabel(minutes), maxLines = 1) }
-            }
+        // The two times are the whole idea; everything else has a sensible default.
+        // Open already when one of those was changed, so it isn't hidden.
+        var more by rememberSaveable { mutableStateOf(c.hasAdvanced) }
+        TextButton(onClick = { more = !more }) {
+            Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
+            Text(stringResource(if (more) R.string.timer_less else R.string.timer_more), Modifier.padding(start = 8.dp))
         }
+        if (more) {
+            StepSlider(
+                stringResource(R.string.timer_reset_gap),
+                TimedAppConfig.COOLDOWN_STEPS,
+                c.resetGapMin,
+                help = stringResource(R.string.timer_reset_gap_help),
+            ) { m -> onEdit { it.copy(resetGapMin = m) } }
 
-        Text(stringResource(R.string.timer_days), style = MaterialTheme.typography.titleMedium)
-        val locale = LocalConfiguration.current.locales[0]
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DayOfWeek.entries.forEach { day ->
-                val bit = 1 shl (day.value - 1)
-                val on = c.activeDaysMask and bit != 0
-                FilterChip(
-                    selected = on,
-                    // At least one day stays on: a timer active on no day would just be off.
-                    onClick = { onEdit { if (on && it.activeDaysMask == bit) it else it.copy(activeDaysMask = it.activeDaysMask xor bit) } },
-                    label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-                    modifier = Modifier.semantics { contentDescription = day.getDisplayName(TextStyle.FULL, locale) },
-                )
+            Text(stringResource(R.string.timer_warn), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                TimedAppConfig.WARN_STEPS.forEachIndexed { i, minutes ->
+                    SegmentedButton(
+                        selected = c.warnMin == minutes,
+                        onClick = { onEdit { it.copy(warnMin = minutes) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, TimedAppConfig.WARN_STEPS.size),
+                    ) { Text(warnLabel(minutes), maxLines = 1) }
+                }
             }
-        }
 
-        TimeWindow(c, onEdit)
+            Text(stringResource(R.string.timer_days), style = MaterialTheme.typography.titleMedium)
+            val locale = LocalConfiguration.current.locales[0]
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DayOfWeek.entries.forEach { day ->
+                    val bit = 1 shl (day.value - 1)
+                    val on = c.activeDaysMask and bit != 0
+                    FilterChip(
+                        selected = on,
+                        // At least one day stays on: a timer active on no day would just be off.
+                        onClick = { onEdit { if (on && it.activeDaysMask == bit) it else it.copy(activeDaysMask = it.activeDaysMask xor bit) } },
+                        label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
+                        modifier = Modifier.semantics { contentDescription = day.getDisplayName(TextStyle.FULL, locale) },
+                    )
+                }
+            }
+
+            TimeWindow(c, onEdit)
+        }
 
         if (ui.defers) Note(Icons.Outlined.Info, stringResource(R.string.timer_strict_note))
 
@@ -188,7 +202,7 @@ private fun TimerConfigContent(
 
 /** A slider over [steps] (minutes) that snaps to each one. */
 @Composable
-private fun StepSlider(title: String, steps: List<Int>, minutes: Int, help: String? = null, onChange: (Int) -> Unit) {
+internal fun StepSlider(title: String, steps: List<Int>, minutes: Int, help: String? = null, onChange: (Int) -> Unit) {
     // A stored value between stops (e.g. from an older build) shows at the nearest stop.
     val index = steps.indices.minBy { kotlin.math.abs(steps[it] - minutes) }
     val value = minutesText(minutes)

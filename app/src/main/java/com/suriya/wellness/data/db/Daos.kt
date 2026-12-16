@@ -91,20 +91,10 @@ interface ShortformDao {
     @Query("SELECT COALESCE(SUM(viewed), 0) AS viewed, COALESCE(SUM(blocked), 0) AS blocked FROM shortform_daily WHERE date = :date")
     suspend fun totals(date: String): ShortformTotals
 
-    /** Returns 1 if a pause was granted, 0 if today's limit is used up. */
-    @Query("UPDATE shortform_daily SET bypassesUsed = bypassesUsed + 1 WHERE date = :date AND ruleId = :ruleId AND bypassesUsed < :limit")
-    suspend fun useBypass(date: String, ruleId: String, limit: Int): Int
-
     @Transaction
     suspend fun recordBlocked(date: String, ruleId: String) {
         ensureDaily(date, ruleId)
         incrementBlocked(date, ruleId)
-    }
-
-    @Transaction
-    suspend fun tryUseBypass(date: String, ruleId: String, limit: Int): Boolean {
-        ensureDaily(date, ruleId)
-        return useBypass(date, ruleId, limit) == 1
     }
 }
 

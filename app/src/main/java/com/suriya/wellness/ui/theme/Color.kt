@@ -9,7 +9,8 @@ import androidx.compose.ui.graphics.Color
 val VrotLightColors = lightColorScheme(
     primary = Color(0xFF006A6A),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF6FF7F6),
+    // Softer than the generated tone, which glares on cards this large.
+    primaryContainer = Color(0xFFB9ECEA),
     onPrimaryContainer = Color(0xFF002020),
     secondary = Color(0xFF4A6363),
     onSecondary = Color(0xFFFFFFFF),

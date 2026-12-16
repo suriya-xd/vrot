@@ -12,8 +12,13 @@ class ForegroundTracker(private val ignored: () -> Set<String>) {
     var since: Long = 0
         private set
 
-    fun onWindowStateChanged(packageName: String, at: Long): Change? {
+    /**
+     * [focused] is the app that really has focus, when the caller knows it: a popup, sidebar or
+     * toast of another app also sends this event without the current app having been left.
+     */
+    fun onWindowStateChanged(packageName: String, at: Long, focused: String? = null): Change? {
         if (packageName in ignored() || packageName == current) return null
+        if (focused != null && focused == current) return null
         val change = Change(current, packageName, at)
         current = packageName
         since = at

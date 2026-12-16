@@ -3,7 +3,8 @@ package com.suriya.wellness.ui.nav
 import kotlinx.serialization.Serializable
 
 @Serializable data object TodayRoute
-@Serializable data object LimitsRoute
+@Serializable data object ShortsRoute
+@Serializable data object AppsRoute
 @Serializable data object StatsRoute
 @Serializable data object SettingsRoute
 
@@ -14,7 +15,6 @@ import kotlinx.serialization.Serializable
 @Serializable data class AppDetailRoute(val packageName: String, val date: String, val period: String = "DAY")
 
 @Serializable data object AppPickerRoute
-@Serializable data object ShortformStatsRoute
 @Serializable data object InspectorRoute
 @Serializable data object RuleListRoute
 

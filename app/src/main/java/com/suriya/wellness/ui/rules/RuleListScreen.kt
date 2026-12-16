@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suriya.wellness.R
 import com.suriya.wellness.rules.RuleEntry
 import com.suriya.wellness.ui.components.DetailScaffold
+import com.suriya.wellness.ui.components.GroupCard
 
 @Composable
 fun RuleListScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: RuleListViewModel = hiltViewModel()) {
@@ -32,7 +32,7 @@ fun RuleListScreen(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: Rule
         }
         val list = entries ?: return@DetailScaffold
         item(key = "list") {
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupCard {
                 list.forEach { entry ->
                     val origin = stringResource(
                         when (entry.origin) {

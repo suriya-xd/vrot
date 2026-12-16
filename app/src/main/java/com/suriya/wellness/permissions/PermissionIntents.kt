@@ -25,7 +25,6 @@ object PermissionIntents {
                 appInfo(context)
             }
         PermissionKind.BATTERY -> batteryOptimization(context)
-        PermissionKind.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context))
     }
 
     // Spec: recommended so aggressive OEM skins don't kill the accessibility service.

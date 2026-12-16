@@ -4,33 +4,33 @@
 
     <!-- Accessibility service -->
     <string name="accessibility_service_label">Vrot protection</string>
-    <string name="accessibility_service_description">Vrot watches only the apps you choose (YouTube, Instagram and others) to spot short-form feeds and enforce your app timers. It reads window events and view IDs of those apps. No text you see or type is stored or sent anywhere; everything stays on this phone.</string>
+    <string name="accessibility_service_description">Vrot watches only the apps you choose (YouTube, Instagram and others) to spot Shorts and Reels and enforce your app timers. It reads window events and view IDs of those apps. No text you see or type is stored or sent anywhere; everything stays on this phone.</string>
 
     <!-- Common -->
     <string name="action_settings">Settings</string>
     <string name="action_back">Back</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_undo">Undo</string>
     <string name="action_ok">OK</string>
     <string name="action_increase">Increase</string>
     <string name="action_decrease">Decrease</string>
     <string name="tab_today">Today</string>
-    <string name="tab_limits">Limits</string>
+    <string name="tab_shorts">Shorts</string>
+    <string name="tab_apps">Apps</string>
     <string name="tab_stats">Stats</string>
 
     <!-- Permissions -->
     <string name="perm_usage_title">Usage access</string>
     <string name="perm_usage_body">Lets Vrot measure screen time for each app.</string>
     <string name="perm_accessibility_title">Accessibility service</string>
-    <string name="perm_accessibility_body">Spots short-form feeds and closes apps when their time is up.</string>
+    <string name="perm_accessibility_body">Spots Shorts and Reels, and closes apps when their time is up.</string>
     <string name="perm_notifications_title">Notifications</string>
     <string name="perm_notifications_body">Timer warnings and the running-timer notification.</string>
     <string name="perm_exact_alarms_title">Alarms and reminders</string>
-    <string name="perm_exact_alarms_body">Unlocks apps exactly when a cooldown ends.</string>
+    <string name="perm_exact_alarms_body">Unlocks apps at exactly the right time.</string>
     <string name="perm_battery_title">Unrestricted battery</string>
-    <string name="perm_battery_body">Stops the phone from killing protection in the background.</string>
-    <string name="perm_overlay_title">Display over other apps</string>
-    <string name="perm_overlay_body">Shows a small countdown chip over timed apps.</string>
+    <string name="perm_battery_body">Stops the phone from shutting Vrot down in the background.</string>
     <string name="perm_granted">Granted</string>
     <string name="perm_required">Required</string>
     <string name="perm_optional">Optional</string>
@@ -44,7 +44,7 @@
     <string name="onboarding_welcome_body">Spend less time in the scroll. Everything stays on this phone.</string>
     <string name="onboarding_welcome_point_time">See how long you spend in each app, today and over the month.</string>
     <string name="onboarding_welcome_point_shorts">Get sent home the moment Shorts or Reels open, and count the ones you watch.</string>
-    <string name="onboarding_welcome_point_timers">Give apps a session timer that locks them for a cooldown when it runs out.</string>
+    <string name="onboarding_welcome_point_timers">Set how long an app can stay open and how long it is locked afterwards.</string>
     <string name="onboarding_restricted_title">Allow restricted settings</string>
     <string name="onboarding_restricted_body">Android blocks accessibility for apps installed outside the Play Store until you allow it once.</string>
     <string name="onboarding_restricted_step1">Tap Open App info below.</string>
@@ -61,7 +61,8 @@
     <string name="onboarding_extras_body">Notifications and alarms are required. Unrestricted battery keeps protection running on phones that close apps aggressively.</string>
     <string name="onboarding_quick_title">What should Vrot block?</string>
     <string name="onboarding_quick_body">Blocked feeds send you home the moment they open. The rest of each app keeps working.</string>
-    <string name="onboarding_quick_timers_hint">You can add app timers and change these later in the Limits tab.</string>
+    <string name="onboarding_strict_body">Looser changes wait until the next day, so you can\'t switch a limit off in the moment.</string>
+    <string name="onboarding_quick_timers_hint">You can change this later in the Shorts tab and add timers for other apps in the Apps tab.</string>
 
     <!-- Short-form surfaces -->
     <string name="surface_yt_shorts">YouTube Shorts</string>
@@ -69,37 +70,62 @@
     <string name="surface_fb_reels">Facebook Reels</string>
     <string name="surface_snap_spotlight">Snapchat Spotlight</string>
     <string name="surface_mode_block">Block</string>
-    <string name="surface_mode_count">Count</string>
+    <string name="surface_mode_count">Count only</string>
     <string name="surface_mode_off">Off</string>
 
     <!-- Tabs -->
     <string name="today_empty_title">No screen time yet</string>
     <string name="today_empty_body">Apps you use today will show up here, most used first.</string>
-    <string name="today_warning_title">Protection needs attention</string>
-    <string name="today_warning_body">Missing: %1$s</string>
-    <string name="today_warning_action">Fix</string>
-    <string name="limits_empty_title">No timed apps</string>
-    <string name="limits_empty_body">Give any app a session length. When it runs out, the app closes and stays locked for a cooldown.</string>
-    <string name="limits_add_app">Add app</string>
-    <string name="limits_surface_pending">Changes to %1$s (%2$s) on %3$s</string>
-    <string name="limits_timed_apps">Timed apps</string>
-    <string name="limits_shortform">Short-form</string>
-    <string name="limits_not_installed">Not installed</string>
-    <plurals name="limits_blocked_today">
-        <item quantity="one">Blocked %d time today</item>
-        <item quantity="other">Blocked %d times today</item>
-    </plurals>
-    <string name="limits_pauses_none">No pauses allowed</string>
-    <plurals name="limits_pauses">
-        <item quantity="one">%d pause allowed per day</item>
-        <item quantity="other">%d pauses allowed per day</item>
-    </plurals>
-    <string name="limits_pauses_title">Pauses for %1$s</string>
-    <string name="limits_pauses_body">A pause lets you watch for 5 minutes after holding a button on the block screen for 10 seconds.</string>
-    <plurals name="limits_pauses_per_day">
-        <item quantity="one">%d pause per day</item>
-        <item quantity="other">%d pauses per day</item>
-    </plurals>
+    <string name="warning_protection_off">Blocking is off</string>
+    <string name="warning_protection_off_body">Vrot needs its accessibility service to block Shorts and to close apps when their time is up.</string>
+    <string name="warning_permission">Vrot needs a permission</string>
+    <string name="warning_permission_body">Not allowed yet: %1$s.</string>
+    <string name="warning_turn_on">Turn on</string>
+    <string name="strict_note_title">Strict mode is on</string>
+    <string name="strict_note_body">Stricter changes start now. Looser ones start tomorrow.</string>
+    <string name="strict_queued_mode">%1$s changes to %2$s tomorrow (strict mode)</string>
+    <string name="strict_queued_timer">%1$s timer turns off tomorrow (strict mode)</string>
+    <string name="today_most_used">Most used</string>
+    <string name="today_see_all">See all %1$d</string>
+    <string name="today_timers">App timers</string>
+    <string name="today_timers_none">No app is running a timer or locked</string>
+    <string name="apps_title">App timers</string>
+    <string name="apps_add">Add app</string>
+    <string name="apps_empty_title">Put a time limit on any app</string>
+    <string name="apps_empty_body">Choose how long it can stay open and how long it stays locked afterwards. Vrot closes it when the time is up.</string>
+    <string name="apps_empty_action">Choose an app</string>
+    <string name="shorts_title">Shorts and Reels</string>
+    <string name="shorts_feeds">Feeds</string>
+    <string name="shorts_feed_counts">%1$s · %2$s today</string>
+    <string name="shorts_feed_queued">Changes to %1$s on %2$s</string>
+    <string name="shorts_not_installed">Not installed: %1$s</string>
+    <string name="shorts_count_title">Today</string>
+    <string name="shorts_mode_starts_tomorrow">Starts tomorrow</string>
+    <string name="shorts_mode_keep">Choose this to cancel tomorrow\'s change</string>
+    <string name="shorts_mode_would_wait">Strict mode: would start tomorrow</string>
+    <string name="surface_mode_block_body">Closes the feed, except during your daily watch time.</string>
+    <string name="surface_mode_count_body">Never closes it. Counts how many videos you watch.</string>
+    <string name="surface_mode_off_body">Vrot ignores this feed.</string>
+    <string name="watch_time_none_set">None set</string>
+    <string name="watch_time_none_body">Blocked feeds close as soon as they open. Set a watch time to allow some each day.</string>
+    <string name="watch_time_used_up">Used up</string>
+    <string name="watch_time_used_up_body">Blocked feeds open again after midnight.</string>
+    <string name="watch_time_no_blocked">No feed is set to Block, so nothing is limited right now.</string>
+    <string name="watch_time_change">Change</string>
+    <string name="watch_time_zero">No watch time: blocked feeds close as soon as they open.</string>
+    <string name="stats_screen_time">Screen time</string>
+    <string name="stats_by_feed">By feed</string>
+    <string name="stats_shorts_empty_title">Nothing in the last 7 days</string>
+    <string name="stats_shorts_empty_body">Shorts and Reels you watch or that get blocked show up here.</string>
+    <string name="period_last_7_days">Last 7 days</string>
+    <string name="watch_time_title">Daily watch time</string>
+    <string name="watch_time_body">%1$s a day. Counts down only while a feed is open.</string>
+    <string name="watch_time_pending">Changes to %1$s a day on %2$s</string>
+    <string name="watch_time_set">Set watch time</string>
+    <string name="watch_time_help">Watch Shorts, Reels and other blocked feeds for this long each day, across all apps. When it runs out, they are blocked until midnight.</string>
+    <string name="watch_time_per_day">Time per day</string>
+    <string name="watch_time_strict">Strict mode: more time starts tomorrow.</string>
+    <string name="watch_time_first">This first choice starts now. With strict mode on, adding time later waits until the next day.</string>
 
     <!-- Screen time (F0) -->
     <string name="today_caption">Screen time today</string>
@@ -128,15 +154,11 @@
     <string name="chart_readout">%1$s · %2$s</string>
     <string name="chart_hourly_hint">Tap a bar to see that hour</string>
     <string name="stats_week">Week</string>
-    <string name="stats_month">Month</string>
     <string name="stats_prev_week">Previous week</string>
     <string name="stats_next_week">Next week</string>
     <string name="stats_range">%1$s – %2$s</string>
     <string name="stats_total">Total</string>
     <string name="stats_tap_hint">Tap a bar to open that day</string>
-    <string name="stats_top_apps">Top apps</string>
-    <string name="stats_no_access_title">Usage access needed</string>
-    <string name="stats_no_access_body">Turn on usage access in Settings to see your history.</string>
 
     <!-- Durations: shown short, spoken in full for TalkBack -->
     <string name="duration_hours_minutes">%1$dh %2$dm</string>
@@ -156,7 +178,9 @@
 
     <!-- Block screen -->
     <string name="block_shortform_title">%1$s blocked</string>
-    <string name="block_shortform_body">Short-form feeds send you home. The rest of the app still works.</string>
+    <string name="block_shortform_body">Only the short videos are blocked. The rest of the app still works.</string>
+    <string name="block_watch_up_title">Watch time used up</string>
+    <string name="block_watch_up_body">%1$s is blocked until midnight. The rest of the app still works.</string>
     <string name="block_time_up_title">Time\'s up for %1$s</string>
     <string name="block_time_up_body">Your session is over. Take a break.</string>
     <string name="block_locked_title">%1$s is locked</string>
@@ -166,12 +190,6 @@
     <string name="block_opens_at">Opens again at %1$s</string>
     <string name="block_countdown">%1$d:%2$02d:%3$02d</string>
     <string name="block_go_home">Go home</string>
-    <plurals name="block_pause">
-        <item quantity="one">Hold to pause for 5 min (%d left today)</item>
-        <item quantity="other">Hold to pause for 5 min (%d left today)</item>
-    </plurals>
-    <string name="block_pause_none">No pauses left today</string>
-    <string name="block_pause_holding">Keep holding…</string>
 
     <!-- Rule Inspector (developer) -->
     <string name="inspector_title">Rule Inspector</string>
@@ -202,7 +220,7 @@
     <string name="inspector_rules">Rules in force</string>
 
     <!-- Session timers (F2) -->
-    <string name="timer_summary">%1$s session · %2$s cooldown</string>
+    <string name="timer_summary">%1$s open, then locked for %2$s</string>
     <string name="timer_pending_remove">Timer ends on %1$s</string>
     <string name="timer_pending_off">Turns off on %1$s</string>
     <string name="timer_pending_change">Looser settings apply on %1$s</string>
@@ -210,17 +228,14 @@
     <string name="timer_left">%1$s left</string>
     <string name="timer_off">Off</string>
     <string name="timer_locked_until">Locked until %1$s</string>
-    <string name="timer_until">until %1$s</string>
-    <string name="timer_chip_locked">%1$s locked %2$s</string>
-    <string name="timer_chip_left">%1$s, %2$s</string>
     <string name="timer_new">New timer</string>
     <string name="timer_edit">Edit timer</string>
     <string name="timer_locked_note">Locked until %1$s. Looser settings wait until the lock is over.</string>
     <string name="timer_enabled">Timer on</string>
-    <string name="timer_session">Session length</string>
-    <string name="timer_cooldown">Cooldown</string>
-    <string name="timer_reset_gap">Fresh session after a break of</string>
-    <string name="timer_reset_gap_help">Leaving the app pauses the timer. A break this long gives the next visit a full session.</string>
+    <string name="timer_session">Stays open for</string>
+    <string name="timer_cooldown">Then locked for</string>
+    <string name="timer_reset_gap">Full time again after a break of</string>
+    <string name="timer_reset_gap_help">Leaving the app pauses its timer. After a break this long, the next visit starts with the full time.</string>
     <string name="timer_warn">Warn before closing</string>
     <string name="timer_warn_off">Off</string>
     <plurals name="timer_warn_minutes">
@@ -229,16 +244,17 @@
     </plurals>
     <string name="timer_days">Active days</string>
     <string name="timer_window">Only during set hours</string>
-    <string name="timer_window_body">Outside these hours no new session starts.</string>
+    <string name="timer_window_body">Outside these hours the app isn\'t limited.</string>
     <string name="timer_window_from">From %1$s</string>
     <string name="timer_window_to">To %1$s</string>
-    <string name="timer_strict_note">Strict mode: looser settings apply from tomorrow. Until then the stricter value of each setting is used.</string>
+    <string name="timer_strict_note">Strict mode: the looser part of this change starts tomorrow. The stricter part starts now.</string>
+    <string name="timer_more">More options</string>
+    <string name="timer_less">Fewer options</string>
     <string name="timer_add">Add timer</string>
     <string name="timer_remove">Remove timer</string>
     <string name="picker_title">Add app</string>
     <string name="picker_search">Search apps</string>
     <string name="picker_none">No apps found</string>
-    <string name="today_active_timers">Active timers</string>
     <string name="detail_add_timer">Add a timer</string>
     <string name="detail_timer">Timer</string>
     <string name="detail_edit_timer">Edit</string>
@@ -249,21 +265,21 @@
     <string name="channel_timer_warning">Timer warnings</string>
     <string name="channel_timer_warning_body">A heads-up shortly before a timed app is closed.</string>
     <string name="channel_timer_available">App available again</string>
-    <string name="channel_timer_available_body">When a cooldown is over.</string>
+    <string name="channel_timer_available_body">When a locked app can be opened again.</string>
     <string name="notif_running_title">%1$s timer running</string>
     <string name="notif_running_body">Closes at %1$s if you stay</string>
     <plurals name="notif_warning_title">
         <item quantity="one">%1$s closes in %2$d minute</item>
         <item quantity="other">%1$s closes in %2$d minutes</item>
     </plurals>
-    <string name="notif_warning_body">Finish up: the app will close and lock for its cooldown.</string>
+    <string name="notif_warning_body">Finish up: the app is about to close and lock.</string>
+    <string name="notif_watching_title">Shorts watch time</string>
+    <string name="notif_watching_body">Counts down while a feed is open</string>
+    <string name="notif_watch_warning_title">1 minute of watch time left</string>
+    <string name="notif_watch_warning_body">Then Shorts and Reels are blocked until midnight.</string>
     <string name="notif_available_title">%1$s is available again</string>
 
     <!-- Short-form counter and widget (F3) -->
-    <string name="shortform_title">Short-form</string>
-    <string name="shortform_today_caption">Shorts today</string>
-    <string name="shortform_week">Viewed, last 7 days</string>
-    <string name="shortform_by_surface">Today by surface</string>
     <plurals name="shortform_viewed">
         <item quantity="one">%d viewed</item>
         <item quantity="other">%d viewed</item>
@@ -272,20 +288,14 @@
         <item quantity="one">%1$s: %2$d short viewed</item>
         <item quantity="other">%1$s: %2$d shorts viewed</item>
     </plurals>
-    <plurals name="shortform_week_total">
-        <item quantity="one">%d short this week</item>
-        <item quantity="other">%d shorts this week</item>
-    </plurals>
     <string name="shortform_goal">Daily goal</string>
-    <string name="shortform_goal_body">The count turns red on the widget and here once you pass it.</string>
+    <string name="shortform_goal_body">Turns red here and on the widget once you pass it.</string>
     <plurals name="shortform_goal_spoken">
         <item quantity="one">%d short a day</item>
         <item quantity="other">%d shorts a day</item>
     </plurals>
-    <string name="shortform_goal_of">Goal: %1$d a day</string>
-    <string name="stats_shortform_body">Shorts viewed and blocked, by day and surface.</string>
     <string name="widget_label">Shorts today</string>
-    <string name="widget_description">Short-form videos viewed and blocked today.</string>
+    <string name="widget_description">Shorts and Reels viewed and blocked today.</string>
     <string name="widget_viewed">viewed</string>
     <string name="widget_blocked">blocked</string>
     <string name="widget_screen_time">screen</string>
@@ -308,7 +318,7 @@
 
     <!-- Rule editor (developer) -->
     <string name="rules_title">Rule editor</string>
-    <string name="rules_body">Rules decide what counts as a short-form feed. Fix one after an app update with IDs from the Rule Inspector.</string>
+    <string name="rules_body">Rules decide what counts as a short-video feed. Fix one after an app update with IDs from the Rule Inspector.</string>
     <string name="rules_add">Add rule</string>
     <string name="rules_new">New rule</string>
     <string name="rules_origin_bundled">Built in</string>
@@ -327,10 +337,11 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_protection">Protection</string>
     <string name="settings_section_permissions">Permissions</string>
+    <string name="settings_section_countdown">Countdown</string>
     <string name="settings_section_about">About</string>
     <string name="settings_section_developer">Developer</string>
-    <string name="settings_inspector_body">See view IDs of other apps to fix short-form rules.</string>
-    <string name="settings_rules_body">Edit, add or turn off short-form rules.</string>
+    <string name="settings_inspector_body">See view IDs of other apps to fix feed rules.</string>
+    <string name="settings_rules_body">Edit, add or turn off feed rules.</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -339,12 +350,12 @@
     <string name="settings_dynamic_color_body">Use colours from your wallpaper.</string>
     <string name="settings_dynamic_color_unsupported">Needs Android 12 or newer.</string>
     <string name="settings_strict_mode">Strict mode</string>
-    <string name="settings_strict_mode_body">Loosening a limit, or turning this off, waits until the next day. A locked app keeps its limits until the lock ends.</string>
+    <string name="settings_strict_mode_body">Stricter changes start now; looser ones wait until tomorrow, and so does turning this off. A locked app stays locked.</string>
     <string name="settings_strict_mode_turning_off">Turns off tomorrow. Switch it back on to keep it.</string>
-    <string name="settings_overlay_chip">Countdown chip</string>
-    <string name="settings_overlay_chip_body">Show the time left in a small pill over a timed app. Drag it to move it.</string>
+    <string name="settings_overlay_chip">Floating countdown</string>
+    <string name="settings_overlay_chip_body">Shows the time left on top of the app you are in. Drag it to move it.</string>
     <string name="settings_overlay_near_end">Only near the end</string>
-    <string name="settings_overlay_near_end_body">Show the chip in the last 20% of a session.</string>
+    <string name="settings_overlay_near_end_body">Shows it for the last 20% of the time.</string>
     <string name="settings_version">Version</string>
     <string name="settings_inspector_unlocked">Developer tools unlocked</string>
     <string name="settings_inspector_already">Developer tools are already unlocked</string>

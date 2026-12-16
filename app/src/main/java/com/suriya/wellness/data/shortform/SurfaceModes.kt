@@ -8,11 +8,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** A surface's effective settings. */
-data class SurfaceSetting(val mode: SurfaceMode, val dailyBypassLimit: Int)
+data class SurfaceSetting(val mode: SurfaceMode)
 
 object SurfaceModes {
-    const val MAX_BYPASSES_PER_DAY = 5
-
     /**
      * Effective setting for every rule: the stored row, else the spec default for the bundled
      * surfaces, else Off (rules the owner adds start off until a mode is chosen).
@@ -25,22 +23,23 @@ object SurfaceModes {
         }
     }
 
-    fun current(row: ShortformSurfaceSettingEntity) =
-        SurfaceSetting(row.mode, row.dailyBypassLimit.coerceIn(0, MAX_BYPASSES_PER_DAY))
+    fun current(row: ShortformSurfaceSettingEntity) = SurfaceSetting(row.mode)
 
     fun default(ruleId: String) =
-        SurfaceSetting(DefaultSurfaces.all.firstOrNull { it.ruleId == ruleId }?.defaultMode ?: SurfaceMode.OFF, 0)
+        SurfaceSetting(DefaultSurfaces.all.firstOrNull { it.ruleId == ruleId }?.defaultMode ?: SurfaceMode.OFF)
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** The waiting edit, unless it changes nothing (older builds also queued pause limits here). */
     fun pending(row: ShortformSurfaceSettingEntity?): PendingSurface? =
         row?.pendingJson?.let { runCatching { json.decodeFromString(PendingSurface.serializer(), it) }.getOrNull() }
+            ?.takeIf { it.mode != row.mode }
 
     fun encode(pending: PendingSurface?): String? = pending?.let { json.encodeToString(PendingSurface.serializer(), it) }
 }
 
 /** A loosening surface edit waiting for [effectiveFrom] (`yyyy-MM-dd`) under strict mode. */
 @Serializable
-data class PendingSurface(val mode: SurfaceMode, val dailyBypassLimit: Int, val effectiveFrom: String) {
-    val setting get() = SurfaceSetting(mode, dailyBypassLimit)
+data class PendingSurface(val mode: SurfaceMode, val effectiveFrom: String) {
+    val setting get() = SurfaceSetting(mode)
 }

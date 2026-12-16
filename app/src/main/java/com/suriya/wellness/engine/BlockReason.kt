@@ -12,7 +12,7 @@ data class BlockReason(
     /** Wall-clock end of a lockout, for "Opens again at HH:mm". */
     val untilWall: Long? = null,
 ) {
-    enum class Kind { SHORTFORM, TIME_UP, LOCKED, TEST }
+    enum class Kind { SHORTFORM, WATCH_TIME_UP, TIME_UP, LOCKED, TEST }
 
     fun writeTo(intent: Intent): Intent = intent
         .putExtra(EXTRA_KIND, kind.name)

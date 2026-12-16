@@ -23,7 +23,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Surface modes, per-day short-form counters, bypass allowance and the enforcement log (spec F1). */
+/** Surface modes, per-day short-form counters and the enforcement log (spec F1). */
 @Singleton
 class ShortformRepository @Inject constructor(
     private val dao: ShortformDao,
@@ -51,19 +51,14 @@ class ShortformRepository @Inject constructor(
 
     suspend fun setMode(ruleId: String, mode: SurfaceMode): EditResult = edit(ruleId) { it.copy(mode = mode) }
 
-    /** Onboarding's quick setup: modes only, keeping any pause limits. Applies at once (nothing to loosen yet). */
+    /** Onboarding's quick setup: modes only. Applies at once (nothing to loosen yet). */
     suspend fun setModes(modes: Map<String, SurfaceMode>) = modes.forEach { (id, mode) ->
-        val row = dao.surfaceSetting(id)
-        dao.upsertSurfaceSettings(listOf(ShortformSurfaceSettingEntity(id, mode, row?.dailyBypassLimit ?: 0)))
+        dao.upsertSurfaceSettings(listOf(ShortformSurfaceSettingEntity(id, mode)))
     }
-
-    suspend fun setBypassLimit(ruleId: String, limit: Int): EditResult =
-        edit(ruleId) { it.copy(dailyBypassLimit = limit.coerceIn(0, SurfaceModes.MAX_BYPASSES_PER_DAY)) }
 
     /**
      * Strict mode (spec F2: Anti-cheat, applied to surfaces too): a stricter edit applies now; a
-     * looser one applies its stricter half now and the rest tomorrow. The edit starts from any
-     * waiting change, so changing the mode doesn't drop a queued pause limit.
+     * looser one waits until tomorrow. A new choice replaces any waiting one.
      */
     private suspend fun edit(ruleId: String, change: (SurfaceSetting) -> SurfaceSetting): EditResult {
         val row = dao.surfaceSetting(ruleId)
@@ -71,9 +66,9 @@ class ShortformRepository @Inject constructor(
         val target = change(SurfaceModes.pending(row)?.setting ?: current)
         val today = today()
         val plan = StrictPolicy.plan(current, target, settings.strictOn(today), StrictPolicy::stricterOf, StrictPolicy::isLoosening)
-        val pending = plan.pending?.let { PendingSurface(it.mode, it.dailyBypassLimit, today.plusDays(1).toString()) }
+        val pending = plan.pending?.let { PendingSurface(it.mode, today.plusDays(1).toString()) }
         dao.upsertSurfaceSettings(
-            listOf(ShortformSurfaceSettingEntity(ruleId, plan.now.mode, plan.now.dailyBypassLimit, SurfaceModes.encode(pending))),
+            listOf(ShortformSurfaceSettingEntity(ruleId, plan.now.mode, pendingJson = SurfaceModes.encode(pending))),
         )
         return if (pending == null) EditResult.APPLIED else EditResult.DEFERRED
     }
@@ -84,7 +79,7 @@ class ShortformRepository @Inject constructor(
         dao.surfaceSettings().forEach { row ->
             val pending = SurfaceModes.pending(row) ?: return@forEach
             if (LocalDate.parse(pending.effectiveFrom) <= today) {
-                dao.upsertSurfaceSettings(listOf(ShortformSurfaceSettingEntity(row.ruleId, pending.mode, pending.dailyBypassLimit)))
+                dao.upsertSurfaceSettings(listOf(ShortformSurfaceSettingEntity(row.ruleId, pending.mode)))
             }
         }
     }
@@ -108,18 +103,5 @@ class ShortformRepository @Inject constructor(
         logDao.insertEnforcement(
             EnforcementLogEntity(at = clock.nowMillis(), packageName = rule.packageName, reason = EnforcementReason.SHORTFORM, ruleId = rule.id),
         )
-    }
-
-    /** Pauses left today for a surface, and its daily limit. */
-    suspend fun bypassAllowance(ruleId: String): Pair<Int, Int> {
-        val limit = dao.surfaceSetting(ruleId)?.dailyBypassLimit ?: 0
-        val used = dao.daily(today().toString(), ruleId)?.bypassesUsed ?: 0
-        return (limit - used).coerceAtLeast(0) to limit
-    }
-
-    /** Uses one of today's pauses; false when none are left. */
-    suspend fun useBypass(ruleId: String): Boolean {
-        val limit = dao.surfaceSetting(ruleId)?.dailyBypassLimit ?: 0
-        return limit > 0 && dao.tryUseBypass(today().toString(), ruleId, limit)
     }
 }

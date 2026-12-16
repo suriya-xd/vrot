@@ -27,7 +27,8 @@ import javax.inject.Inject
 
 data class DayUiState(val day: DayUsage, val rows: List<AppRow>)
 
-data class ShortsToday(val viewed: Int, val blocked: Int, val goal: Int)
+/** [watchLeftMs] is null when no daily watch time is set. */
+data class ShortsToday(val viewed: Int, val blocked: Int, val goal: Int, val watchLeftMs: Long?)
 
 data class ActiveTimer(val packageName: String, val label: String, val status: TimerStatus)
 
@@ -44,7 +45,9 @@ class TodayViewModel @Inject constructor(
 ) : ViewModel() {
     /** Today's Viewed / Blocked and the goal, for the Shorts card. */
     val shorts: StateFlow<ShortsToday?> = combine(shortform.observeDaily(shortform.today()), settings.settings) { rows, s ->
-        ShortsToday(rows.sumOf { it.viewed }, rows.sumOf { it.blocked }, s.dailyShortformGoal)
+        val today = shortform.today()
+        val watchLeft = if (s.watch.limitMinOn(today) == 0) null else s.watch.remainingMsOn(today)
+        ShortsToday(rows.sumOf { it.viewed }, rows.sumOf { it.blocked }, s.dailyShortformGoal, watchLeft)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Timed apps in a session or locked, for the "Active timers" chips. */

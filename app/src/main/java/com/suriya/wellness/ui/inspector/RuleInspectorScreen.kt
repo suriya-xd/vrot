@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +31,7 @@ import com.suriya.wellness.R
 import com.suriya.wellness.engine.CapturedNode
 import com.suriya.wellness.engine.InspectorSession.Phase
 import com.suriya.wellness.ui.components.DetailScaffold
+import com.suriya.wellness.ui.components.GroupCard
 import com.suriya.wellness.ui.format.shortTime
 import com.suriya.wellness.ui.usage.SectionTitle
 import java.time.ZoneId
@@ -49,7 +48,7 @@ fun RuleInspectorScreen(onBack: () -> Unit, viewModel: RuleInspectorViewModel = 
 
     DetailScaffold(title = stringResource(R.string.inspector_title), onBack = onBack) {
         item(key = "status") {
-            ElevatedCard(Modifier.fillMaxWidth()) {
+            GroupCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(if (connected) R.string.inspector_service_on else R.string.inspector_service_off),
@@ -71,7 +70,7 @@ fun RuleInspectorScreen(onBack: () -> Unit, viewModel: RuleInspectorViewModel = 
             }
         }
         item(key = "record") {
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.inspector_record_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.inspector_record_body), style = MaterialTheme.typography.bodyMedium)
@@ -97,7 +96,7 @@ fun RuleInspectorScreen(onBack: () -> Unit, viewModel: RuleInspectorViewModel = 
             }
         }
         item(key = "test") {
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.inspector_test_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.inspector_test_body), style = MaterialTheme.typography.bodyMedium)
@@ -125,7 +124,7 @@ fun RuleInspectorScreen(onBack: () -> Unit, viewModel: RuleInspectorViewModel = 
         }
         item(key = "rules_title") { SectionTitle(stringResource(R.string.inspector_rules)) }
         item(key = "rules") {
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupCard {
                 rules.forEach { rule ->
                     ListItem(
                         overlineContent = { Text(rule.packageName) },

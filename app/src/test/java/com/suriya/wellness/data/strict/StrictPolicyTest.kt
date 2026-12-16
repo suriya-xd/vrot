@@ -36,12 +36,11 @@ class StrictPolicyTest {
     }
 
     @Test
-    fun `surface modes rank block over count over off, and fewer pauses is stricter`() {
-        val block = SurfaceSetting(SurfaceMode.BLOCK, 0)
-        assertTrue(StrictPolicy.isLoosening(block, SurfaceSetting(SurfaceMode.COUNT, 0)))
-        assertTrue(StrictPolicy.isLoosening(block, SurfaceSetting(SurfaceMode.BLOCK, 2)))
-        assertFalse(StrictPolicy.isLoosening(SurfaceSetting(SurfaceMode.OFF, 3), SurfaceSetting(SurfaceMode.COUNT, 1)))
-        assertEquals(SurfaceSetting(SurfaceMode.BLOCK, 0), StrictPolicy.stricterOf(block, SurfaceSetting(SurfaceMode.OFF, 3)))
+    fun `surface modes rank block over count over off`() {
+        val block = SurfaceSetting(SurfaceMode.BLOCK)
+        assertTrue(StrictPolicy.isLoosening(block, SurfaceSetting(SurfaceMode.COUNT)))
+        assertFalse(StrictPolicy.isLoosening(SurfaceSetting(SurfaceMode.OFF), SurfaceSetting(SurfaceMode.COUNT)))
+        assertEquals(block, StrictPolicy.stricterOf(block, SurfaceSetting(SurfaceMode.OFF)))
     }
 
     @Test

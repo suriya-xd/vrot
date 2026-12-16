@@ -27,8 +27,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import com.suriya.wellness.permissions.PermissionKind
 import com.suriya.wellness.permissions.PermissionStatus
 import com.suriya.wellness.rules.DefaultSurfaces
 import com.suriya.wellness.ui.permissions.GrantedChip
+import com.suriya.wellness.ui.components.GroupList
 import com.suriya.wellness.ui.permissions.PermissionRow
 import com.suriya.wellness.ui.permissions.rememberPermissionRequester
 import kotlinx.coroutines.launch
@@ -114,7 +116,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun StepContent(step: OnboardingStep, status: PermissionStatus, viewModel: OnboardingViewModel) {
+internal fun StepContent(step: OnboardingStep, status: PermissionStatus, viewModel: OnboardingViewModel) {
     val context = LocalContext.current
     val request = rememberPermissionRequester()
     when (step) {
@@ -161,7 +163,7 @@ private fun StepContent(step: OnboardingStep, status: PermissionStatus, viewMode
         }
         OnboardingStep.EXTRAS -> {
             StepHeader(Icons.Outlined.NotificationsActive, R.string.onboarding_extras_title, R.string.onboarding_extras_body)
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupList {
                 listOf(PermissionKind.NOTIFICATIONS, PermissionKind.EXACT_ALARMS, PermissionKind.BATTERY).forEach { kind ->
                     PermissionRow(kind, status.isGranted(kind), request)
                 }
@@ -169,10 +171,11 @@ private fun StepContent(step: OnboardingStep, status: PermissionStatus, viewMode
         }
         OnboardingStep.QUICK_SETUP -> {
             StepHeader(Icons.Outlined.Tune, R.string.onboarding_quick_title, R.string.onboarding_quick_body)
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            GroupList {
                 DefaultSurfaces.all.forEach { surface ->
                     val on = viewModel.blocked[surface.ruleId] == true
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.toggleable(
                             value = on,
                             role = Role.Switch,
@@ -184,6 +187,14 @@ private fun StepContent(step: OnboardingStep, status: PermissionStatus, viewMode
                         trailingContent = { Switch(checked = on, onCheckedChange = null) },
                     ) { Text(stringResource(surface.label)) }
                 }
+            }
+            GroupList {
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.toggleable(value = viewModel.strict, role = Role.Switch, onValueChange = { viewModel.strict = it }),
+                    supportingContent = { Text(stringResource(R.string.onboarding_strict_body)) },
+                    trailingContent = { Switch(checked = viewModel.strict, onCheckedChange = null) },
+                ) { Text(stringResource(R.string.settings_strict_mode)) }
             }
             Text(
                 stringResource(R.string.onboarding_quick_timers_hint),

@@ -7,7 +7,6 @@ data class PermissionStatus(
     val notifications: Boolean = false,
     val exactAlarms: Boolean = false,
     val batteryUnrestricted: Boolean = false,
-    val overlay: Boolean = false,
 ) {
     fun isGranted(kind: PermissionKind): Boolean = when (kind) {
         PermissionKind.USAGE_ACCESS -> usageAccess
@@ -15,7 +14,6 @@ data class PermissionStatus(
         PermissionKind.NOTIFICATIONS -> notifications
         PermissionKind.EXACT_ALARMS -> exactAlarms
         PermissionKind.BATTERY -> batteryUnrestricted
-        PermissionKind.OVERLAY -> overlay
     }
 
     val missingRequired: List<PermissionKind>
@@ -30,7 +28,6 @@ enum class PermissionKind(val required: Boolean) {
     NOTIFICATIONS(true),
     EXACT_ALARMS(true),
     BATTERY(false),
-    OVERLAY(false),
 }
 
 /**

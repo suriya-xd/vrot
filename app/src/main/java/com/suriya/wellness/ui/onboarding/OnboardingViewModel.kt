@@ -1,6 +1,9 @@
 package com.suriya.wellness.ui.onboarding
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.suriya.wellness.data.shortform.ShortformRepository
@@ -26,6 +29,9 @@ class OnboardingViewModel @Inject constructor(
         DefaultSurfaces.all.forEach { put(it.ruleId, it.defaultMode == SurfaceMode.BLOCK) }
     }
 
+    /** Strict mode, on unless switched off here. */
+    var strict by mutableStateOf(true)
+
     fun setBlocked(ruleId: String, on: Boolean) {
         blocked[ruleId] = on
     }
@@ -33,6 +39,7 @@ class OnboardingViewModel @Inject constructor(
     fun finish() {
         viewModelScope.launch {
             surfaces.setModes(blocked.mapValues { (_, on) -> if (on) SurfaceMode.BLOCK else SurfaceMode.OFF })
+            settings.chooseStrictMode(strict)
             settings.setOnboardingDone(true)
         }
     }

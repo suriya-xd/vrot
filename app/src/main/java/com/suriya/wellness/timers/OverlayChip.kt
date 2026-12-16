@@ -3,6 +3,9 @@ package com.suriya.wellness.timers
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -16,26 +19,42 @@ import com.suriya.wellness.R
  * The optional mm:ss pill over other apps (spec F2: Visibility while running). It is an
  * accessibility overlay, which the service may draw without the "display over other apps"
  * permission. Draggable; it remembers where it was put until the service restarts.
+ *
+ * [show] and [hide] may be called from any thread: views only work on the main one, so they post there.
  */
 class OverlayChip(private val service: AccessibilityService) {
     private val windows = service.getSystemService(WindowManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
     private var view: TextView? = null
     private var posX = 0
     private var posY = 0
 
     /** Shows (or updates) the chip with [remainingMs] left. */
     fun show(remainingMs: Long) {
+        main.post { showNow(remainingMs) }
+    }
+
+    fun hide() {
+        main.post { hideNow() }
+    }
+
+    private fun showNow(remainingMs: Long) {
         val text = format(remainingMs)
         view?.let {
             if (it.text != text) it.text = text
             return
         }
         val chip = createView(text)
-        windows.addView(chip, params())
-        view = chip
+        try {
+            windows.addView(chip, params())
+            view = chip
+        } catch (e: WindowManager.BadTokenException) {
+            // The service was just switched off. The chip is optional; the timer must not depend on it.
+            Log.w("OverlayChip", "Could not show the countdown", e)
+        }
     }
 
-    fun hide() {
+    private fun hideNow() {
         view?.let { runCatching { windows.removeView(it) } }
         view = null
     }

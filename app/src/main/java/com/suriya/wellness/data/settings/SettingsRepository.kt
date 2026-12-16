@@ -20,6 +20,9 @@ class SettingsRepository @Inject constructor(
     val settings: Flow<AppSettings> = store.data.map(AppSettings::from)
 
     suspend fun setOnboardingDone(done: Boolean) = set(AppSettings.Keys.ONBOARDING_DONE, done)
+    /** First choice during setup: applies at once, as nothing is limited yet. */
+    suspend fun chooseStrictMode(on: Boolean) = set(AppSettings.Keys.STRICT_MODE, on)
+
     /** Switching strict mode on applies now; switching it off applies from tomorrow (spec F2: Anti-cheat). */
     suspend fun setStrictMode(on: Boolean, today: LocalDate) {
         store.edit { prefs ->
@@ -42,6 +45,29 @@ class SettingsRepository @Inject constructor(
     suspend fun setDynamicColor(on: Boolean) = set(AppSettings.Keys.DYNAMIC_COLOR, on)
     suspend fun setInspectorUnlocked(on: Boolean) = set(AppSettings.Keys.INSPECTOR_UNLOCKED, on)
     suspend fun setDailyShortformGoal(goal: Int) = set(AppSettings.Keys.DAILY_SHORTFORM_GOAL, goal)
+
+    /** Sets the daily watch time for blocked feeds; strict mode may delay a raise (WatchAllowance.edit). */
+    suspend fun setWatchLimit(minutes: Int, today: LocalDate) {
+        store.edit { prefs ->
+            val current = AppSettings.from(prefs)
+            val next = current.watch.edit(minutes, today, current.strictOn(today))
+            prefs[AppSettings.Keys.WATCH_LIMIT] = next.limitMin ?: 0
+            if (next.pendingMin != null && next.pendingFrom != null) {
+                prefs[AppSettings.Keys.WATCH_PENDING] = next.pendingMin
+                prefs[AppSettings.Keys.WATCH_PENDING_FROM] = next.pendingFrom
+            } else {
+                prefs.remove(AppSettings.Keys.WATCH_PENDING)
+                prefs.remove(AppSettings.Keys.WATCH_PENDING_FROM)
+            }
+        }
+    }
+
+    suspend fun setWatchUsed(date: LocalDate, ms: Long) {
+        store.edit { prefs ->
+            prefs[AppSettings.Keys.WATCH_USED_DATE] = date.toString()
+            prefs[AppSettings.Keys.WATCH_USED_MS] = ms
+        }
+    }
 
     /** Last day whose screen time is persisted in Room (internal bookkeeping, not a user setting). */
     override suspend fun rolledUpThrough(): LocalDate? =

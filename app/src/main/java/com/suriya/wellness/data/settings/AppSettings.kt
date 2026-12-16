@@ -3,8 +3,10 @@ package com.suriya.wellness.data.settings
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.suriya.wellness.data.model.ThemeMode
+import com.suriya.wellness.data.shortform.WatchAllowance
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -21,6 +23,8 @@ data class AppSettings(
     val inspectorUnlocked: Boolean = false,
     /** `yyyy-MM-dd`: strict mode was switched off and stops applying on this day. */
     val strictOffFrom: String? = null,
+    /** Daily watch time for blocked short-form feeds. */
+    val watch: WatchAllowance = WatchAllowance(),
 ) {
     /** Strict mode as it applies [today]: switching it off is itself a loosening and waits a day. */
     fun strictOn(today: LocalDate): Boolean =
@@ -43,6 +47,13 @@ data class AppSettings(
                 weekStart = prefs[Keys.WEEK_START].toEnumOr(d.weekStart),
                 inspectorUnlocked = prefs[Keys.INSPECTOR_UNLOCKED] ?: d.inspectorUnlocked,
                 strictOffFrom = prefs[Keys.STRICT_OFF_FROM],
+                watch = WatchAllowance(
+                    limitMin = prefs[Keys.WATCH_LIMIT],
+                    pendingMin = prefs[Keys.WATCH_PENDING],
+                    pendingFrom = prefs[Keys.WATCH_PENDING_FROM],
+                    usedDate = prefs[Keys.WATCH_USED_DATE],
+                    usedMs = prefs[Keys.WATCH_USED_MS] ?: 0,
+                ),
             )
         }
 
@@ -61,5 +72,10 @@ data class AppSettings(
         val WEEK_START = stringPreferencesKey("weekStart")
         val INSPECTOR_UNLOCKED = booleanPreferencesKey("inspectorUnlocked")
         val STRICT_OFF_FROM = stringPreferencesKey("strictModeOffFrom")
+        val WATCH_LIMIT = intPreferencesKey("watchLimitMin")
+        val WATCH_PENDING = intPreferencesKey("watchPendingMin")
+        val WATCH_PENDING_FROM = stringPreferencesKey("watchPendingFrom")
+        val WATCH_USED_DATE = stringPreferencesKey("watchUsedDate")
+        val WATCH_USED_MS = longPreferencesKey("watchUsedMs")
     }
 }

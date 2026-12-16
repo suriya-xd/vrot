@@ -1,11 +1,13 @@
 package com.suriya.wellness.engine
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -16,6 +18,7 @@ import com.suriya.wellness.core.BootCount
 import com.suriya.wellness.core.Clock
 import com.suriya.wellness.data.model.EnforcementReason
 import com.suriya.wellness.data.model.TimerState
+import com.suriya.wellness.data.settings.AppSettings
 import com.suriya.wellness.data.settings.SettingsRepository
 import com.suriya.wellness.data.timers.TimedAppConfig
 import com.suriya.wellness.data.timers.TimersRepository
@@ -23,7 +26,6 @@ import com.suriya.wellness.timers.OverlayChip
 import com.suriya.wellness.timers.TimerAlarms
 import com.suriya.wellness.timers.TimerNotifier
 import com.suriya.wellness.data.model.SurfaceMode
-import com.suriya.wellness.data.shortform.BypassStore
 import com.suriya.wellness.data.shortform.ShortformRepository
 import com.suriya.wellness.data.shortform.SurfaceSetting
 import com.suriya.wellness.data.usage.AppInfoProvider
@@ -40,6 +42,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -59,7 +62,6 @@ class GuardService : AccessibilityService() {
     @Inject lateinit var clock: Clock
     @Inject lateinit var appInfo: AppInfoProvider
     @Inject lateinit var shortform: ShortformRepository
-    @Inject lateinit var bypass: BypassStore
     @Inject lateinit var timers: TimersRepository
     @Inject lateinit var alarms: TimerAlarms
     @Inject lateinit var notifier: TimerNotifier
@@ -72,6 +74,7 @@ class GuardService : AccessibilityService() {
     private var launchers: Set<String> = emptySet()
     private var ignored: Set<String> = emptySet()
     private var lastCaptureAt = 0L
+    private var lastNoticeAt = 0L
     private var settings: Map<String, SurfaceSetting> = emptyMap()
 
     /** Packages with a surface whose views are counted; read on the main thread, written on ours. */
@@ -83,6 +86,14 @@ class GuardService : AccessibilityService() {
     private var overlayOnlyNearEnd = true
     private var running: SessionTimerEngine.Effect.Running? = null
     private var ticker: Job? = null
+    private var prefs = AppSettings()
+
+    /** Blocked feeds on screen that the daily watch time allows, by rule id. */
+    private val watching = LinkedHashMap<String, ShortformRule>()
+    private lateinit var stopwatch: WatchStopwatch
+    private var watchTicker: Job? = null
+    private var lastWatchSave = 0L
+    private var watchWarned = false
     private lateinit var timerEngine: SessionTimerEngine
     private lateinit var chip: OverlayChip
 
@@ -92,8 +103,19 @@ class GuardService : AccessibilityService() {
             val action = intent.action
             scope.launch {
                 when (action) {
-                    Intent.ACTION_SCREEN_OFF -> applyTimer(timerEngine.onForeground(null))
-                    Intent.ACTION_USER_PRESENT -> applyTimer(timerEngine.onForeground(tracker.current))
+                    Intent.ACTION_SCREEN_OFF -> {
+                        applyTimer(timerEngine.onForeground(null))
+                        pauseWatch()
+                    }
+                    // Woken before the lock screen came up: USER_PRESENT isn't sent then.
+                    Intent.ACTION_SCREEN_ON -> if (inUse()) {
+                        applyTimer(timerEngine.onForeground(tracker.current))
+                        resumeWatch()
+                    }
+                    Intent.ACTION_USER_PRESENT -> {
+                        applyTimer(timerEngine.onForeground(tracker.current))
+                        resumeWatch()
+                    }
                 }
             }
         }
@@ -118,11 +140,14 @@ class GuardService : AccessibilityService() {
         enforcer = Enforcer(clock, actions)
         timerEngine = SessionTimerEngine(clock) { bootCount.current() }
         viewCounter = ViewCounter(clock, screenHeightPx = { resources.displayMetrics.heightPixels })
+        stopwatch = WatchStopwatch(clock)
         chip = OverlayChip(this)
         scope.launch {
             launchers = appInfo.launchers().toSet()
             ignored = setOf(SYSTEM_UI) + inputMethodPackages()
             neverTimed = appInfo.neverTimed()
+            prefs = settingsRepo.settings.first()
+            stopwatch.load(prefs.watch.usedDate, prefs.watch.usedMs)
             // Timers first, so a lock is enforced from the first event after a restart.
             applyTimer(timerEngine.setConfigs(timedConfigs(timers.allConfigs())))
             applyTimer(timerEngine.load(timers.allStates()))
@@ -135,6 +160,7 @@ class GuardService : AccessibilityService() {
             }
             launch {
                 settingsRepo.settings.collect {
+                    prefs = it
                     overlayEnabled = it.overlayChipEnabled
                     overlayOnlyNearEnd = it.overlayOnlyNearEnd
                     updateChip()
@@ -144,13 +170,16 @@ class GuardService : AccessibilityService() {
             shortform.surfaces.combine(inspector.state.map { it.listeningToAll }.distinctUntilChanged()) { s, all -> s to all }
                 .collect { (surfaces, listenToAll) ->
                     settings = surfaces.associate { (rule, setting) -> rule.id to setting }
-                    // Block surfaces count too, for views during a pause.
+                    // Block surfaces count too, for views within the daily watch time.
                     countedPackages = surfaces.filter { it.second.mode != SurfaceMode.OFF && it.first.advanceSignal != null }
                         .map { it.first.packageName }.toSet()
                     // Off surfaces aren't watched at all, which also keeps their apps out of the event filter.
                     detector.setRules(surfaces.filter { it.second.mode != SurfaceMode.OFF }.map { it.first })
                     // A changed mode applies to a feed that is already open.
                     detector.clearActive()
+                    watching.clear()
+                    pauseWatch()
+                    tracker.current?.let(::evaluate)
                     inspectorListening = listenToAll
                     applyPackageFilter()
                 }
@@ -160,6 +189,7 @@ class GuardService : AccessibilityService() {
             screenReceiver,
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
@@ -205,13 +235,17 @@ class GuardService : AccessibilityService() {
         engineState.setConnected(false)
         runCatching { unregisterReceiver(screenReceiver) }
         if (::chip.isInitialized) chip.hide()
-        if (::timerEngine.isInitialized) notifier.cancelRunning()
+        if (::timerEngine.isInitialized) {
+            notifier.cancelRunning()
+            notifier.cancelWatching()
+        }
         scope.cancel()
         super.onDestroy()
     }
 
     private fun handle(pkg: String, type: Int) {
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) onForegroundEvent(pkg)
+        noticeTimedApp(pkg)
         // A locked app showing anywhere (also split screen or picture-in-picture) goes home again.
         timerEngine.onAppEvent(pkg)?.let { exit -> if (isVisible(pkg)) applyTimer(listOf(exit)) }
         if (inspector.recording) capture()
@@ -219,11 +253,66 @@ class GuardService : AccessibilityService() {
     }
 
     private fun onForegroundEvent(pkg: String) {
-        tracker.onWindowStateChanged(pkg, clock.elapsedRealtime())?.let { change ->
-            engineState.setForeground(change.to)
-            change.from?.let { left -> detector.onPackageLeft(left)?.let(::report) }
-            applyTimer(timerEngine.onForeground(change.to))
+        // While something counts down, only believe the event if focus moved; the ticker catches a late move.
+        val focused = if (running != null || stopwatch.running) focusedApp() else null
+        tracker.onWindowStateChanged(pkg, clock.elapsedRealtime(), focused)?.let(::onForegroundChanged)
+    }
+
+    private fun onForegroundChanged(change: ForegroundTracker.Change) {
+        engineState.setForeground(change.to)
+        change.from?.let { left -> detector.onPackageLeft(left)?.let(::report) }
+        applyTimer(timerEngine.onForeground(change.to))
+    }
+
+    /**
+     * A timed app is sending events but its timer isn't running: the window event was missed (the
+     * service restarted, a popup came and went, the screen blinked off). Start it if it has focus.
+     */
+    private fun noticeTimedApp(pkg: String) {
+        if (timerEngine.foreground == pkg || pkg !in timerEngine.watchedPackages) return
+        val now = clock.elapsedRealtime()
+        if (now - lastNoticeAt < TICK_MS) return
+        lastNoticeAt = now
+        if (!inUse() || focusedApp() != pkg) return
+        tracker.onWindowStateChanged(pkg, now)?.let(::onForegroundChanged)
+        applyTimer(timerEngine.onForeground(pkg)) // No-op when the line above already did it.
+    }
+
+    /** The reverse: the timer runs but another app has focus now. */
+    private fun noticeLeft() {
+        val focused = focusedApp() ?: return
+        tracker.onWindowStateChanged(focused, clock.elapsedRealtime())?.let(::onForegroundChanged)
+    }
+
+    /** Keeps sending a locked app away until it is really gone, even if it sends no events. */
+    private fun confirmExit(pkg: String) {
+        val key = "exit:$pkg"
+        if (rechecks[key]?.isActive == true) return
+        rechecks[key] = scope.launch {
+            while (true) {
+                delay(EXIT_RECHECK_MS)
+                val exit = timerEngine.onAppEvent(pkg) ?: break
+                if (!inUse() || focusedApp() != pkg) break
+                applyTimer(listOf(exit))
+            }
         }
+    }
+
+    /** Screen on and unlocked. */
+    private fun inUse(): Boolean =
+        getSystemService(PowerManager::class.java).isInteractive && !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    /** The app whose window has focus, or null when unknown (for example under the notification shade). */
+    private fun focusedApp(): String? = try {
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val root = (apps.firstOrNull { it.isFocused } ?: apps.firstOrNull { it.isActive })?.root
+        val name = root?.packageName?.toString()
+        root?.let { AccessibilityNodeView(it).release() }
+        apps.forEach(::recycle)
+        name
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not read the focused window", e)
+        null
     }
 
     private fun isVisible(pkg: String): Boolean {
@@ -246,6 +335,7 @@ class GuardService : AccessibilityService() {
                         val reason = if (kind == BlockReason.Kind.TIME_UP) EnforcementReason.TIME_UP else EnforcementReason.LOCKED
                         scope.launch { timers.logEnforcement(effect.packageName, reason) }
                     }
+                    confirmExit(effect.packageName)
                 }
                 is SessionTimerEngine.Effect.Warn -> notifier.warn(appInfo.label(effect.packageName), effect.remainingMs)
                 is SessionTimerEngine.Effect.ScheduleUnlock -> alarms.scheduleUnlock(effect.packageName, effect.atElapsed)
@@ -265,6 +355,7 @@ class GuardService : AccessibilityService() {
             ticker = scope.launch {
                 while (true) {
                     delay(TICK_MS)
+                    noticeLeft()
                     applyTimer(timerEngine.tick())
                     updateChip()
                 }
@@ -277,15 +368,16 @@ class GuardService : AccessibilityService() {
 
     private fun updateChip() {
         if (!::chip.isInitialized) return
-        val current = running?.packageName?.let(timerEngine::state)
-        if (!overlayEnabled || current == null || current.state != TimerState.RUNNING) {
-            chip.hide()
-            return
+        // Remaining and full length of what is counting down: the app's session, the watch time, or both.
+        val session = running?.let { r ->
+            r.packageName?.let(timerEngine::state)?.takeIf { it.state == TimerState.RUNNING }
+                ?.let { it.remainingMs - (clock.elapsedRealtime() - it.lastTransitionElapsed) to r.sessionMs }
         }
-        val remaining = current.remainingMs - (clock.elapsedRealtime() - current.lastTransitionElapsed)
-        val session = running?.sessionMs ?: 0
-        val nearEnd = remaining <= session * NEAR_END_FRACTION
-        if (overlayOnlyNearEnd && !nearEnd) chip.hide() else chip.show(remaining)
+        val watch = if (stopwatch.running) watchLeftMs() to watchLimitMs() else null
+        val next = listOfNotNull(session, watch)
+            .filter { (left, total) -> !overlayOnlyNearEnd || left <= total * NEAR_END_FRACTION }
+            .minOfOrNull { it.first }
+        if (!overlayEnabled || next == null) chip.hide() else chip.show(next)
     }
 
     /** Strict-mode edits that wait for "tomorrow" apply at each local midnight. */
@@ -320,7 +412,11 @@ class GuardService : AccessibilityService() {
         )
         when (event) {
             is DetectorEvent.Entered -> onEntered(event.rule)
-            is DetectorEvent.Exited -> viewCounter.onExited(event.rule)
+            is DetectorEvent.Exited -> {
+                viewCounter.onExited(event.rule)
+                watching.remove(event.rule.id)
+                if (watching.isEmpty()) pauseWatch()
+            }
         }
     }
 
@@ -335,9 +431,9 @@ class GuardService : AccessibilityService() {
     }
 
     private fun onEntered(rule: ShortformRule) {
-        when (ShortformPolicy.onEntered(settings[rule.id]?.mode, bypass.isPaused(rule.id))) {
+        when (ShortformPolicy.onEntered(settings[rule.id]?.mode, watchTimeLeft = watchLeftMs() > 0)) {
             ShortformPolicy.Action.BLOCK -> {
-                val exited = enforcer.exit(BlockReason(BlockReason.Kind.SHORTFORM, rule.packageName, rule.label, rule.id))
+                val exited = enforcer.exit(shortformReason(rule))
                 if (exited) {
                     scope.launch { shortform.recordBlocked(rule) }
                 } else {
@@ -345,23 +441,91 @@ class GuardService : AccessibilityService() {
                     detector.onPackageLeft(rule.packageName)
                 }
             }
-            ShortformPolicy.Action.ALLOW_PAUSED -> {
-                countEntered(rule) // Watched during a pause: a real view.
-                recheckAfterPause(rule)
+            ShortformPolicy.Action.ALLOW_TIMED -> {
+                countEntered(rule)
+                watching[rule.id] = rule
+                resumeWatch()
             }
             ShortformPolicy.Action.COUNT -> countEntered(rule)
             ShortformPolicy.Action.IGNORE -> Unit
         }
     }
 
-    /** When a pause ends while the feed is still open, look again so it gets blocked. */
-    private fun recheckAfterPause(rule: ShortformRule) {
-        val key = "pause:${rule.id}"
-        if (rechecks[key]?.isActive == true) return
-        rechecks[key] = scope.launch {
-            delay(bypass.remainingMs(rule.id) + PAUSE_GRACE_MS)
+    private fun watchLimitMs() = prefs.watch.limitMinOn(stopwatch.today()) * 60_000L
+
+    private fun watchLeftMs() = watchLimitMs() - stopwatch.usedTodayMs()
+
+    private fun shortformReason(rule: ShortformRule): BlockReason {
+        if (watchLimitMs() == 0L) return BlockReason(BlockReason.Kind.SHORTFORM, rule.packageName, rule.label, rule.id)
+        val midnight = stopwatch.today().plusDays(1).atStartOfDay(clock.zone()).toInstant().toEpochMilli()
+        return BlockReason(BlockReason.Kind.WATCH_TIME_UP, rule.packageName, rule.label, rule.id, untilWall = midnight)
+    }
+
+    /** Starts the daily watch time counting if an allowed feed is on screen and the phone is in use. */
+    private fun resumeWatch() {
+        if (watching.isEmpty() || stopwatch.running || !inUse()) return
+        stopwatch.start()
+        lastWatchSave = clock.elapsedRealtime()
+        notifier.showWatching(watchLeftMs(), clock.nowMillis())
+        watchTicker = scope.launch {
+            while (true) {
+                delay(TICK_MS)
+                tickWatch()
+            }
+        }
+        updateChip()
+    }
+
+    private fun pauseWatch() {
+        if (!stopwatch.running) return
+        watchTicker?.cancel()
+        stopwatch.stop()
+        saveWatch()
+        notifier.cancelWatching()
+        updateChip()
+    }
+
+    private fun saveWatch() {
+        lastWatchSave = clock.elapsedRealtime()
+        val used = stopwatch.usedTodayMs()
+        val day = stopwatch.today()
+        scope.launch { settingsRepo.setWatchUsed(day, used) }
+    }
+
+    private fun tickWatch() {
+        // A playing video may send no events, so look: is the feed still on screen?
+        noticeLeft()
+        watching.values.map { it.packageName }.distinct().forEach(::evaluate)
+        if (!stopwatch.running) return
+        val left = watchLeftMs()
+        if (left <= 0) {
+            endWatch()
+            return
+        }
+        if (left > WATCH_WARN_MS) {
+            watchWarned = false
+        } else if (!watchWarned) {
+            watchWarned = true
+            if (watchLimitMs() > WATCH_WARN_MS) notifier.warnWatching(left)
+        }
+        if (clock.elapsedRealtime() - lastWatchSave >= WATCH_SAVE_MS) saveWatch()
+        updateChip()
+    }
+
+    /** The day's watch time ran out with a feed open: close it. */
+    private fun endWatch() {
+        val open = watching.values.toList()
+        watching.clear()
+        pauseWatch()
+        for (rule in open) {
+            enforcer.exit(shortformReason(rule))
+            viewCounter.onExited(rule)
             detector.onPackageLeft(rule.packageName)
-            evaluate(rule.packageName)
+            // If the feed is somehow still there, this enters it again, which now blocks.
+            scope.launch {
+                delay(EXIT_RECHECK_MS)
+                evaluate(rule.packageName)
+            }
         }
     }
 
@@ -445,8 +609,14 @@ class GuardService : AccessibilityService() {
         const val SYSTEM_UI = "com.android.systemui"
         const val CAPTURE_INTERVAL_MS = 500L
         const val CAPTURE_MAX_NODES = 300
-        const val PAUSE_GRACE_MS = 250L
+        const val WATCH_WARN_MS = 60_000L
+
+        /** How often the watch time used is saved while a feed is open. */
+        const val WATCH_SAVE_MS = 10_000L
         const val TICK_MS = 1_000L
+
+        /** Longer than the Enforcer's debounce, so a repeated exit isn't ignored. */
+        const val EXIT_RECHECK_MS = 2_000L
         const val MIDNIGHT_GRACE_MS = 1_000L
 
         /** "Show only near the end": the chip appears in the last 20% of the session. */

@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -34,15 +36,17 @@ import com.suriya.wellness.ui.appdetail.AppDetailPeriod
 import com.suriya.wellness.ui.appdetail.AppDetailScreen
 import com.suriya.wellness.ui.day.DayScreen
 import com.suriya.wellness.ui.inspector.RuleInspectorScreen
-import com.suriya.wellness.ui.limits.LimitsScreen
+import com.suriya.wellness.ui.apps.AppsScreen
+import com.suriya.wellness.ui.shorts.ShortsScreen
 import com.suriya.wellness.ui.timers.AppPickerScreen
-import com.suriya.wellness.ui.shortform.ShortformStatsScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.suriya.wellness.ui.rules.RuleEditScreen
 import com.suriya.wellness.ui.rules.RuleListScreen
 import com.suriya.wellness.ui.settings.SettingsScreen
+import com.suriya.wellness.ui.stats.StatsActions
 import com.suriya.wellness.ui.stats.StatsMode
 import com.suriya.wellness.ui.stats.StatsScreen
+import com.suriya.wellness.ui.today.TodayActions
 import com.suriya.wellness.ui.today.TodayScreen
 import java.time.LocalDate
 
@@ -56,17 +60,23 @@ private data class Tab(
 
 private val tabs = listOf(
     Tab(TodayRoute, R.string.tab_today, Icons.Outlined.HourglassEmpty, Icons.Filled.HourglassBottom),
-    Tab(LimitsRoute, R.string.tab_limits, Icons.Outlined.Timer, Icons.Filled.Timer),
+    Tab(ShortsRoute, R.string.tab_shorts, Icons.Outlined.SmartDisplay, Icons.Filled.SmartDisplay),
+    Tab(AppsRoute, R.string.tab_apps, Icons.Outlined.Timer, Icons.Filled.Timer),
     Tab(StatsRoute, R.string.tab_stats, Icons.Outlined.BarChart, Icons.Filled.BarChart),
 )
 
-/** Main app after onboarding: three tabs in a NavigationBar, Settings reached from each tab's top bar. */
+/** Main app after onboarding: four tabs in a NavigationBar, Settings reached from each tab's top bar. */
 @Composable
 fun VrotNavHost(status: PermissionStatus, openShortform: Boolean = false, onShortformOpened: () -> Unit = {}) {
     val nav = rememberNavController()
+    fun openTab(route: Any) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
     LaunchedEffect(openShortform) {
         if (openShortform) {
-            nav.navigate(ShortformStatsRoute) { launchSingleTop = true }
+            openTab(ShortsRoute)
             onShortformOpened()
         }
     }
@@ -85,13 +95,7 @@ fun VrotNavHost(status: PermissionStatus, openShortform: Boolean = false, onShor
                         val selected = destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { openTab(tab.route) },
                             icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
                         )
@@ -108,24 +112,29 @@ fun VrotNavHost(status: PermissionStatus, openShortform: Boolean = false, onShor
             composable<TodayRoute> {
                 TodayScreen(
                     status,
-                    onOpenSettings = openSettings,
-                    onOpenApp = { pkg -> nav.navigate(AppDetailRoute(pkg, LocalDate.now().toString())) },
-                    onOpenShortform = { nav.navigate(ShortformStatsRoute) },
+                    TodayActions(
+                        onOpenSettings = openSettings,
+                        onOpenApp = { pkg -> nav.navigate(AppDetailRoute(pkg, LocalDate.now().toString())) },
+                        onOpenShorts = { openTab(ShortsRoute) },
+                        onOpenTimers = { openTab(AppsRoute) },
+                        onOpenAllApps = { nav.navigate(DayRoute(LocalDate.now().toString())) },
+                    ),
                 )
             }
-            composable<LimitsRoute> { LimitsScreen(onOpenSettings = openSettings, onAddApp = { nav.navigate(AppPickerRoute) }) }
+            composable<ShortsRoute> { ShortsScreen(status, onOpenSettings = openSettings) }
+            composable<AppsRoute> { AppsScreen(status, onOpenSettings = openSettings, onAddApp = { nav.navigate(AppPickerRoute) }) }
             composable<AppPickerRoute> { AppPickerScreen(onBack = { nav.popBackStack() }) }
-            composable<ShortformStatsRoute> { ShortformStatsScreen(onBack = { nav.popBackStack() }) }
             composable<StatsRoute> {
                 StatsScreen(
                     status,
-                    onOpenSettings = openSettings,
-                    onOpenDay = { date -> nav.navigate(DayRoute(date.toString())) },
-                    onOpenApp = { pkg, date, mode ->
-                        val period = if (mode == StatsMode.WEEK) AppDetailPeriod.WEEK else AppDetailPeriod.MONTH
-                        nav.navigate(AppDetailRoute(pkg, date.toString(), period.name))
-                    },
-                    onOpenShortform = { nav.navigate(ShortformStatsRoute) },
+                    StatsActions(
+                        onOpenSettings = openSettings,
+                        onOpenDay = { date -> nav.navigate(DayRoute(date.toString())) },
+                        onOpenApp = { pkg, date, mode ->
+                            val period = if (mode == StatsMode.WEEK) AppDetailPeriod.WEEK else AppDetailPeriod.MONTH
+                            nav.navigate(AppDetailRoute(pkg, date.toString(), period.name))
+                        },
+                    ),
                 )
             }
             composable<DayRoute> {

@@ -9,18 +9,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.suriya.wellness.R
+import com.suriya.wellness.ui.components.GroupCard
+import com.suriya.wellness.ui.components.GroupList
 import com.suriya.wellness.ui.format.durationText
 
 /** A duration with its spoken form for TalkBack; animates when the value changes. */
@@ -47,15 +50,18 @@ fun UsageHeroCard(
     caption: String,
     totalMs: Long,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     secondary: (@Composable () -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
-    ElevatedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(caption, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // On a tinted card the quiet text follows the card; on a neutral one it stays subdued.
+    val quiet = if (containerColor == MaterialTheme.colorScheme.surfaceContainer) MaterialTheme.colorScheme.onSurfaceVariant else contentColorFor(containerColor)
+    GroupCard(modifier, containerColor = containerColor) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(caption, style = MaterialTheme.typography.titleMedium, color = quiet)
             DurationLabel(totalMs, MaterialTheme.typography.displayMedium)
             if (secondary != null) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                CompositionLocalProvider(LocalContentColor provides quiet) {
                     ProvideTextStyle(MaterialTheme.typography.bodyMedium) { secondary() }
                 }
             }
@@ -82,15 +88,15 @@ fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() },
     )
 }
 
-/** Ranked apps in one OutlinedCard, each with a thin bar relative to the top app. */
+/** Ranked apps in one card, each with a thin bar relative to the top app. */
 @Composable
 fun AppUsageList(rows: List<AppRow>, onClick: (AppRow) -> Unit, modifier: Modifier = Modifier) {
     val max = rows.maxOfOrNull { it.foregroundMs }?.coerceAtLeast(1) ?: 1
-    OutlinedCard(modifier.fillMaxWidth()) {
+    GroupList(modifier) {
         rows.forEach { row -> AppUsageRow(row, max, onClick) }
     }
 }
@@ -100,6 +106,7 @@ private fun AppUsageRow(row: AppRow, maxMs: Long, onClick: (AppRow) -> Unit) {
     val duration = durationText(row.foregroundMs)
     val opens = pluralStringResource(R.plurals.launches, row.launches, row.launches)
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .clickable { onClick(row) }
             .clearAndSetSemantics { contentDescription = "${row.label}, ${duration.spoken}, $opens" },

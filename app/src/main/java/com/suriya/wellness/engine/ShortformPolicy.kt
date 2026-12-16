@@ -8,8 +8,8 @@ object ShortformPolicy {
         /** Exit, count a blocked attempt. */
         BLOCK,
 
-        /** A Block surface during an active pause: allow, and re-check when the pause ends. */
-        ALLOW_PAUSED,
+        /** A Block surface with daily watch time left: allow while it counts down. */
+        ALLOW_TIMED,
 
         /** Count-only surface: allow; F3 counts the view (M5). */
         COUNT,
@@ -17,8 +17,8 @@ object ShortformPolicy {
         IGNORE,
     }
 
-    fun onEntered(mode: SurfaceMode?, paused: Boolean): Action = when (mode) {
-        SurfaceMode.BLOCK -> if (paused) Action.ALLOW_PAUSED else Action.BLOCK
+    fun onEntered(mode: SurfaceMode?, watchTimeLeft: Boolean): Action = when (mode) {
+        SurfaceMode.BLOCK -> if (watchTimeLeft) Action.ALLOW_TIMED else Action.BLOCK
         SurfaceMode.COUNT -> Action.COUNT
         SurfaceMode.OFF, null -> Action.IGNORE
     }

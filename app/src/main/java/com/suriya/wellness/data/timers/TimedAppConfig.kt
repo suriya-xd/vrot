@@ -27,6 +27,10 @@ data class TimedAppConfig(
     val resetGapMs: Long get() = resetGapMin * 60_000L
     val hasWindow: Boolean get() = windowStart != null && windowEnd != null
 
+    /** Whether anything beyond the two main times differs from its default. */
+    val hasAdvanced: Boolean
+        get() = hasWindow || activeDaysMask != ALL_DAYS || warnMin != 1 || resetGapMin != cooldownMin
+
     /** Whether a new session may start at [at] (day and time window). Running sessions aren't cut off. */
     fun isActiveAt(at: LocalDateTime): Boolean {
         if (activeDaysMask and (1 shl (at.dayOfWeek.value - 1)) == 0) return false

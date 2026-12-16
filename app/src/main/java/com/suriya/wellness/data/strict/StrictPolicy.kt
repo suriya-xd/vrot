@@ -35,7 +35,6 @@ object StrictPolicy {
 
     fun stricterOf(old: SurfaceSetting, new: SurfaceSetting) = SurfaceSetting(
         mode = if (rank(old.mode) >= rank(new.mode)) old.mode else new.mode,
-        dailyBypassLimit = minOf(old.dailyBypassLimit, new.dailyBypassLimit),
     )
 
     fun isLoosening(old: SurfaceSetting, new: SurfaceSetting) = stricterOf(old, new) != new

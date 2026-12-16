@@ -46,27 +46,62 @@ class TimerNotifier @Inject constructor(@ApplicationContext private val context:
     }
 
     /** Ongoing, silent; a countdown chronometer keeps it current without reposting. */
-    fun showRunning(label: String, remainingMs: Long, nowWall: Long) {
+    fun showRunning(label: String, remainingMs: Long, nowWall: Long) = post(
+        ID_RUNNING,
+        countdown(
+            context.getString(R.string.notif_running_title, label),
+            context.getString(R.string.notif_running_body, (nowWall + remainingMs).shortTime(java.time.ZoneId.systemDefault())),
+            nowWall + remainingMs,
+        ),
+    )
+
+    private fun countdown(title: String, body: String, endsAtWall: Long) =
+        NotificationCompat.Builder(context, CHANNEL_RUNNING)
+            .setSmallIcon(R.drawable.ic_stat_timer)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setWhen(endsAtWall)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setContentIntent(openApp())
+            .build()
+
+    fun cancelRunning() = manager.cancel(ID_RUNNING)
+
+    /** Like [showRunning], for the daily watch time while a short-form feed is open. */
+    fun showWatching(remainingMs: Long, nowWall: Long) = post(
+        ID_WATCHING,
+        countdown(
+            context.getString(R.string.notif_watching_title),
+            context.getString(R.string.notif_watching_body),
+            nowWall + remainingMs,
+        ),
+    )
+
+    fun cancelWatching() = manager.cancel(ID_WATCHING)
+
+    /** One minute of watch time left. */
+    fun warnWatching(remainingMs: Long) {
         post(
-            ID_RUNNING,
-            NotificationCompat.Builder(context, CHANNEL_RUNNING)
+            ID_WATCH_WARNING,
+            NotificationCompat.Builder(context, CHANNEL_WARNING)
                 .setSmallIcon(R.drawable.ic_stat_timer)
-                .setContentTitle(context.getString(R.string.notif_running_title, label))
-                .setContentText(context.getString(R.string.notif_running_body, (nowWall + remainingMs).shortTime(java.time.ZoneId.systemDefault())))
-                .setWhen(nowWall + remainingMs)
-                .setShowWhen(true)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setSilent(true)
-                .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+                .setContentTitle(context.getString(R.string.notif_watch_warning_title))
+                .setContentText(context.getString(R.string.notif_watch_warning_body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setAutoCancel(true)
+                .setTimeoutAfter(remainingMs)
                 .setContentIntent(openApp())
                 .build(),
         )
+        vibrate()
     }
-
-    fun cancelRunning() = manager.cancel(ID_RUNNING)
 
     /** Heads-up plus a short vibration at the warning threshold. */
     fun warn(label: String, remainingMs: Long) {
@@ -131,6 +166,8 @@ class TimerNotifier @Inject constructor(@ApplicationContext private val context:
         const val CHANNEL_AVAILABLE = "timer_available"
         const val ID_RUNNING = 1001
         const val ID_WARNING = 1002
+        const val ID_WATCHING = 1003
+        const val ID_WATCH_WARNING = 1004
         const val ID_AVAILABLE_BASE = 0x20000
         const val VIBRATE_MS = 250L
     }

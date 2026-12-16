@@ -13,6 +13,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.suriya.wellness.R
@@ -36,7 +38,6 @@ val PermissionKind.titleRes: Int
         PermissionKind.NOTIFICATIONS -> R.string.perm_notifications_title
         PermissionKind.EXACT_ALARMS -> R.string.perm_exact_alarms_title
         PermissionKind.BATTERY -> R.string.perm_battery_title
-        PermissionKind.OVERLAY -> R.string.perm_overlay_title
     }
 
 @get:StringRes
@@ -47,7 +48,6 @@ val PermissionKind.bodyRes: Int
         PermissionKind.NOTIFICATIONS -> R.string.perm_notifications_body
         PermissionKind.EXACT_ALARMS -> R.string.perm_exact_alarms_body
         PermissionKind.BATTERY -> R.string.perm_battery_body
-        PermissionKind.OVERLAY -> R.string.perm_overlay_body
     }
 
 /**
@@ -97,7 +97,7 @@ fun GrantedChip(modifier: Modifier = Modifier) {
     )
 }
 
-/** One permission with its live status: a "Granted" chip, or a button that opens the grant screen. */
+/** One permission with its live status: a check, or a button that opens the grant screen. */
 @Composable
 fun PermissionRow(
     kind: PermissionKind,
@@ -108,11 +108,16 @@ fun PermissionRow(
     val requirement = stringResource(if (kind.required) R.string.perm_required else R.string.perm_optional)
     ListItem(
         modifier = modifier,
-        overlineContent = { Text(requirement) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        overlineContent = if (granted) null else ({ Text(requirement) }),
         supportingContent = { Text(stringResource(kind.bodyRes)) },
         trailingContent = {
             if (granted) {
-                GrantedChip()
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = stringResource(R.string.perm_granted),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             } else {
                 FilledTonalButton(onClick = { onRequest(kind) }) { Text(stringResource(R.string.perm_allow)) }
             }

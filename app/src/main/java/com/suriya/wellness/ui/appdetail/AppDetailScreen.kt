@@ -1,6 +1,5 @@
 package com.suriya.wellness.ui.appdetail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
@@ -11,9 +10,7 @@ import com.suriya.wellness.ui.timers.TimerConfigSheet
 import com.suriya.wellness.ui.timers.pendingText
 import com.suriya.wellness.ui.timers.timerSummary
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -28,12 +25,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suriya.wellness.R
+import com.suriya.wellness.data.timers.TimedApp
 import com.suriya.wellness.ui.components.DetailScaffold
+import com.suriya.wellness.ui.components.GroupList
+import com.suriya.wellness.ui.components.GroupItem
 import com.suriya.wellness.ui.format.durationText
 import com.suriya.wellness.ui.format.mediumDate
 import com.suriya.wellness.ui.format.shortDayName
 import com.suriya.wellness.ui.format.shortTime
-import com.suriya.wellness.ui.usage.AppIcon
 import com.suriya.wellness.ui.usage.BarChart
 import com.suriya.wellness.ui.usage.ChartBar
 import com.suriya.wellness.ui.usage.LabeledDuration
@@ -52,40 +51,34 @@ fun AppDetailScreen(onBack: () -> Unit, viewModel: AppDetailViewModel = hiltView
 
     if (editingTimer) TimerConfigSheet(viewModel.packageName, onDismiss = { editingTimer = false })
 
+    AppDetailContent(
+        label = label,
+        state = state,
+        timer = timer,
+        canTime = viewModel.canTime,
+        dayLabel = if (viewModel.isToday) stringResource(R.string.period_today) else viewModel.date.mediumDate(),
+        onBack = onBack,
+        onPeriod = viewModel::select,
+        onEditTimer = { editingTimer = true },
+    )
+}
+
+@Composable
+internal fun AppDetailContent(
+    label: String,
+    state: AppDetailState?,
+    timer: TimedApp?,
+    canTime: Boolean,
+    dayLabel: String,
+    onBack: () -> Unit,
+    onPeriod: (AppDetailPeriod) -> Unit,
+    onEditTimer: () -> Unit,
+) {
     DetailScaffold(title = label, onBack = onBack) {
-        if (viewModel.canTime) {
-            item(key = "timer") {
-                val current = timer
-                if (current == null) {
-                    FilledTonalButton(onClick = { editingTimer = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.Timer, contentDescription = null)
-                        Text(stringResource(R.string.detail_add_timer), Modifier.padding(start = 8.dp))
-                    }
-                } else {
-                    val summary = timerSummary(current.config)
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        ListItem(
-                            modifier = Modifier.clickable { editingTimer = true },
-                            leadingContent = { Icon(Icons.Outlined.Timer, contentDescription = null) },
-                            supportingContent = {
-                                Text(
-                                    listOfNotNull(
-                                        summary.visual,
-                                        if (current.config.enabled) null else stringResource(R.string.timer_off),
-                                        current.pending?.let { pendingText(it) },
-                                    ).joinToString(" · "),
-                                )
-                            },
-                            trailingContent = { Text(stringResource(R.string.detail_edit_timer), color = MaterialTheme.colorScheme.primary) },
-                        ) { Text(stringResource(R.string.detail_timer)) }
-                    }
-                }
-            }
-        }
         val current = state ?: return@DetailScaffold
         item(key = "period") {
             val options = listOf(
-                AppDetailPeriod.DAY to if (viewModel.isToday) stringResource(R.string.period_today) else viewModel.date.mediumDate(),
+                AppDetailPeriod.DAY to dayLabel,
                 AppDetailPeriod.WEEK to stringResource(R.string.period_7_days),
                 AppDetailPeriod.MONTH to stringResource(R.string.period_30_days),
             )
@@ -93,7 +86,7 @@ fun AppDetailScreen(onBack: () -> Unit, viewModel: AppDetailViewModel = hiltView
                 options.forEachIndexed { i, (period, text) ->
                     SegmentedButton(
                         selected = current.period == period,
-                        onClick = { viewModel.select(period) },
+                        onClick = { onPeriod(period) },
                         shape = SegmentedButtonDefaults.itemShape(i, options.size),
                     ) { Text(text, maxLines = 1) }
                 }
@@ -109,19 +102,43 @@ fun AppDetailScreen(onBack: () -> Unit, viewModel: AppDetailViewModel = hiltView
                 },
             )
         }
+        if (canTime) {
+            item(key = "timer") {
+                val saved = timer
+                if (saved == null) {
+                    FilledTonalButton(onClick = onEditTimer, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.Timer, contentDescription = null)
+                        Text(stringResource(R.string.detail_add_timer), Modifier.padding(start = 8.dp))
+                    }
+                } else {
+                    val summary = timerSummary(saved.config)
+                    GroupList {
+                        GroupItem(
+                            headline = stringResource(R.string.detail_timer),
+                            onClick = onEditTimer,
+                            leading = { Icon(Icons.Outlined.Timer, contentDescription = null) },
+                            supporting = {
+                                Text(
+                                    listOfNotNull(
+                                        summary.visual,
+                                        if (saved.config.enabled) null else stringResource(R.string.timer_off),
+                                        saved.pending?.let { pendingText(it) },
+                                    ).joinToString(" · "),
+                                )
+                            },
+                            trailing = { Text(stringResource(R.string.detail_edit_timer), color = MaterialTheme.colorScheme.primary) },
+                        )
+                    }
+                }
+            }
+        }
         item(key = "stats") {
             val zone = ZoneId.systemDefault()
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                ListItem(
-                    leadingContent = { AppIcon(viewModel.packageName) },
-                    trailingContent = { Text(current.launches.toString(), style = MaterialTheme.typography.titleMedium) },
-                ) { Text(stringResource(R.string.detail_launches)) }
-                current.firstUsedAt?.let { t ->
-                    ListItem(trailingContent = { Text(t.shortTime(zone)) }) { Text(stringResource(R.string.detail_first_used)) }
-                }
-                current.lastUsedAt?.let { t ->
-                    ListItem(trailingContent = { Text(t.shortTime(zone)) }) { Text(stringResource(R.string.detail_last_used)) }
-                }
+            val value: @Composable (String) -> Unit = { Text(it, style = MaterialTheme.typography.titleMedium) }
+            GroupList {
+                GroupItem(stringResource(R.string.detail_launches), trailing = { value(current.launches.toString()) })
+                current.firstUsedAt?.let { t -> GroupItem(stringResource(R.string.detail_first_used), trailing = { value(t.shortTime(zone)) }) }
+                current.lastUsedAt?.let { t -> GroupItem(stringResource(R.string.detail_last_used), trailing = { value(t.shortTime(zone)) }) }
             }
         }
     }

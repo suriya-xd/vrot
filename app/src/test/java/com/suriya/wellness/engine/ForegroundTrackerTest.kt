@@ -23,4 +23,14 @@ class ForegroundTrackerTest {
         assertNull(tracker.onWindowStateChanged("com.google.android.inputmethod.latin", 3))
         assertEquals("yt", tracker.current)
     }
+
+    @Test
+    fun `a popup from another app does not count as leaving while the app keeps focus`() {
+        tracker.onWindowStateChanged("yt", 1)
+        assertNull(tracker.onWindowStateChanged("com.oem.sidebar", 2, focused = "yt"))
+        assertEquals("yt", tracker.current)
+        // Really gone: focus moved too, or can't be read.
+        assertEquals("chat", tracker.onWindowStateChanged("chat", 3, focused = "chat")?.to)
+        assertEquals("yt", tracker.onWindowStateChanged("yt", 4, focused = null)?.to)
+    }
 }

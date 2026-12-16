@@ -26,20 +26,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suriya.wellness.R
 import com.suriya.wellness.data.settings.SettingsRepository
-import com.suriya.wellness.ui.components.HoldToConfirmButton
 import com.suriya.wellness.ui.format.shortTime
 import com.suriya.wellness.ui.theme.VrotTheme
 import com.suriya.wellness.ui.theme.isDark
@@ -78,23 +74,9 @@ class BlockActivity : ComponentActivity() {
             val loaded = appSettings ?: return@setContent
             VrotTheme(darkTheme = loaded.theme.isDark(), dynamicColor = loaded.dynamicColor) {
                 BackHandler { goHome() }
-                val viewModel: BlockViewModel = hiltViewModel()
-                LaunchedEffect(reason) { viewModel.load(reason) }
-                val allowance by viewModel.allowance.collectAsStateWithLifecycle()
-                BlockContent(
-                    reason,
-                    allowance = allowance,
-                    onGoHome = ::goHome,
-                    onPause = { viewModel.pause(reason) { reopen(reason.packageName) } },
-                )
+                BlockContent(reason, onGoHome = ::goHome)
             }
         }
-    }
-
-    /** After a pause is granted, go back to the app the user was sent away from. */
-    private fun reopen(packageName: String) {
-        packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        finish()
     }
 
     private fun goHome() {
@@ -104,12 +86,17 @@ class BlockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BlockContent(reason: BlockReason, allowance: Pair<Int, Int>?, onGoHome: () -> Unit, onPause: () -> Unit) {
+private fun BlockContent(reason: BlockReason, onGoHome: () -> Unit) {
     val (icon, headline, body) = when (reason.kind) {
         BlockReason.Kind.SHORTFORM -> Triple(
             Icons.Outlined.Block,
             stringResource(R.string.block_shortform_title, reason.label),
             stringResource(R.string.block_shortform_body),
+        )
+        BlockReason.Kind.WATCH_TIME_UP -> Triple(
+            Icons.Outlined.Timer,
+            stringResource(R.string.block_watch_up_title),
+            stringResource(R.string.block_watch_up_body, reason.label),
         )
         BlockReason.Kind.TIME_UP -> Triple(
             Icons.Outlined.Timer,
@@ -143,16 +130,6 @@ private fun BlockContent(reason: BlockReason, allowance: Pair<Int, Int>?, onGoHo
         reason.untilWall?.let { until -> LockCountdown(until) }
         Button(onClick = onGoHome, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Text(stringResource(R.string.block_go_home))
-        }
-        // Spec F1 step 5: optional pause, only shown when the owner allowed some for this surface.
-        if (allowance != null && allowance.second > 0) {
-            val (left, _) = allowance
-            HoldToConfirmButton(
-                text = if (left > 0) pluralStringResource(R.plurals.block_pause, left, left) else stringResource(R.string.block_pause_none),
-                holdingText = stringResource(R.string.block_pause_holding),
-                enabled = left > 0,
-                onConfirm = onPause,
-            )
         }
     }
 }

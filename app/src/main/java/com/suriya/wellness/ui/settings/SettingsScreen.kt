@@ -1,11 +1,13 @@
 package com.suriya.wellness.ui.settings
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
@@ -31,9 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +48,8 @@ import com.suriya.wellness.BuildConfig
 import com.suriya.wellness.R
 import com.suriya.wellness.data.model.ThemeMode
 import com.suriya.wellness.permissions.PermissionKind
+import com.suriya.wellness.ui.components.GroupList
+import com.suriya.wellness.ui.components.GroupItem
 import com.suriya.wellness.ui.permissions.PermissionRow
 import com.suriya.wellness.ui.permissions.rememberPermissionRequester
 import com.suriya.wellness.ui.theme.supportsDynamicColor
@@ -81,11 +90,51 @@ fun SettingsScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(contentPadding = padding) {
-            section(R.string.settings_section_appearance)
-            item {
-                ListItem(
-                    supportingContent = {
+        val direction = LocalLayoutDirection.current
+        LazyColumn(
+            contentPadding = PaddingValues(
+                start = padding.calculateStartPadding(direction) + 16.dp,
+                end = padding.calculateEndPadding(direction) + 16.dp,
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + 24.dp,
+            ),
+        ) {
+            section(R.string.settings_section_protection) {
+                val today = viewModel.today()
+                SwitchRow(
+                    title = stringResource(R.string.settings_strict_mode),
+                    body = stringResource(
+                        if (settings.strictTurningOff(today)) R.string.settings_strict_mode_turning_off else R.string.settings_strict_mode_body,
+                    ),
+                    // A pending switch-off shows as off; switching it on again cancels it.
+                    checked = settings.strictOn(today) && !settings.strictTurningOff(today),
+                    onChange = viewModel::setStrictMode,
+                )
+            }
+            section(R.string.settings_section_permissions) {
+                // What needs attention comes first.
+                PermissionKind.entries.sortedBy { status.isGranted(it) }.forEach { kind -> PermissionRow(kind, status.isGranted(kind), request) }
+            }
+            section(R.string.settings_section_countdown) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_overlay_chip),
+                    body = stringResource(R.string.settings_overlay_chip_body),
+                    checked = settings.overlayChipEnabled,
+                    onChange = viewModel::setOverlayChip,
+                )
+                if (settings.overlayChipEnabled) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_overlay_near_end),
+                        body = stringResource(R.string.settings_overlay_near_end_body),
+                        checked = settings.overlayOnlyNearEnd,
+                        onChange = viewModel::setOverlayOnlyNearEnd,
+                    )
+                }
+            }
+            section(R.string.settings_section_appearance) {
+                GroupItem(
+                    headline = stringResource(R.string.settings_theme),
+                    supporting = {
                         val options = listOf(
                             ThemeMode.SYSTEM to R.string.settings_theme_system,
                             ThemeMode.LIGHT to R.string.settings_theme_light,
@@ -101,9 +150,7 @@ fun SettingsScreen(
                             }
                         }
                     },
-                ) { Text(stringResource(R.string.settings_theme)) }
-            }
-            item {
+                )
                 SwitchRow(
                     title = stringResource(R.string.settings_dynamic_color),
                     body = stringResource(
@@ -115,63 +162,24 @@ fun SettingsScreen(
                     onChange = viewModel::setDynamicColor,
                 )
             }
-
-            section(R.string.settings_section_protection)
-            item {
-                val today = viewModel.today()
-                SwitchRow(
-                    title = stringResource(R.string.settings_strict_mode),
-                    body = stringResource(
-                        if (settings.strictTurningOff(today)) R.string.settings_strict_mode_turning_off else R.string.settings_strict_mode_body,
-                    ),
-                    // A pending switch-off shows as off; switching it on again cancels it.
-                    checked = settings.strictOn(today) && !settings.strictTurningOff(today),
-                    onChange = viewModel::setStrictMode,
-                )
-            }
-            item {
-                SwitchRow(
-                    title = stringResource(R.string.settings_overlay_chip),
-                    body = stringResource(R.string.settings_overlay_chip_body),
-                    checked = settings.overlayChipEnabled,
-                    onChange = viewModel::setOverlayChip,
-                )
-            }
-            item {
-                SwitchRow(
-                    title = stringResource(R.string.settings_overlay_near_end),
-                    body = stringResource(R.string.settings_overlay_near_end_body),
-                    checked = settings.overlayOnlyNearEnd,
-                    enabled = settings.overlayChipEnabled,
-                    onChange = viewModel::setOverlayOnlyNearEnd,
-                )
-            }
-
-            section(R.string.settings_section_permissions)
-            items(PermissionKind.entries, key = { it.name }) { kind ->
-                PermissionRow(kind, status.isGranted(kind), request)
-            }
-
             if (settings.inspectorUnlocked) {
-                section(R.string.settings_section_developer)
-                item {
-                    ListItem(
-                        modifier = Modifier.clickable(onClick = onOpenInspector),
-                        supportingContent = { Text(stringResource(R.string.settings_inspector_body)) },
-                    ) { Text(stringResource(R.string.inspector_title)) }
-                }
-                item {
-                    ListItem(
-                        modifier = Modifier.clickable(onClick = onOpenRules),
-                        supportingContent = { Text(stringResource(R.string.settings_rules_body)) },
-                    ) { Text(stringResource(R.string.rules_title)) }
+                section(R.string.settings_section_developer) {
+                    GroupItem(
+                        headline = stringResource(R.string.inspector_title),
+                        onClick = onOpenInspector,
+                        supporting = { Text(stringResource(R.string.settings_inspector_body)) },
+                    )
+                    GroupItem(
+                        headline = stringResource(R.string.rules_title),
+                        onClick = onOpenRules,
+                        supporting = { Text(stringResource(R.string.settings_rules_body)) },
+                    )
                 }
             }
-
-            section(R.string.settings_section_about)
-            item {
-                ListItem(
-                    modifier = Modifier.clickable {
+            section(R.string.settings_section_about) {
+                GroupItem(
+                    headline = stringResource(R.string.settings_version),
+                    onClick = {
                         if (settings.inspectorUnlocked) {
                             scope.launch { snackbar.showSnackbar(alreadyMsg) }
                         } else if (++versionTaps >= TAPS_TO_UNLOCK) {
@@ -179,22 +187,23 @@ fun SettingsScreen(
                             scope.launch { snackbar.showSnackbar(unlockedMsg) }
                         }
                     },
-                    supportingContent = { Text(BuildConfig.VERSION_NAME) },
-                ) { Text(stringResource(R.string.settings_version)) }
+                    supporting = { Text(BuildConfig.VERSION_NAME) },
+                )
             }
         }
     }
 }
 
-private fun LazyListScope.section(title: Int) {
+private fun LazyListScope.section(title: Int, content: @Composable ColumnScope.() -> Unit) {
     item(key = "section_$title") {
         Text(
             stringResource(title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
         )
     }
+    item(key = "card_$title") { GroupList(content = content) }
 }
 
 @Composable
@@ -206,6 +215,7 @@ private fun SwitchRow(
     enabled: Boolean = true,
 ) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
         supportingContent = { Text(body) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
