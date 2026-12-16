@@ -21,7 +21,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
 
-/** Timer notifications (spec F2: Visibility while running). */
+/**
+ * Timer notifications (spec F2: Visibility while running). Only about time running out: never about an
+ * app being available again, which would invite the user back into it.
+ */
 @Singleton
 class TimerNotifier @Inject constructor(@ApplicationContext private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -38,11 +41,10 @@ class TimerNotifier @Inject constructor(@ApplicationContext private val context:
                     setSound(null, null)
                     enableVibration(false) // We vibrate ourselves, briefly.
                 },
-                NotificationChannel(CHANNEL_AVAILABLE, context.getString(R.string.channel_timer_available), NotificationManager.IMPORTANCE_LOW).apply {
-                    description = context.getString(R.string.channel_timer_available_body)
-                },
             ),
         )
+        // Up to 0.5.0 Vrot announced when a locked app could be opened again. This also clears any still showing.
+        manager.deleteNotificationChannel(RETIRED_CHANNEL_AVAILABLE)
     }
 
     /** Ongoing, silent; a countdown chronometer keeps it current without reposting. */
@@ -122,21 +124,6 @@ class TimerNotifier @Inject constructor(@ApplicationContext private val context:
         vibrate()
     }
 
-    fun available(packageName: String, label: String) {
-        post(
-            ID_AVAILABLE_BASE + (packageName.hashCode() and 0xFFFF),
-            NotificationCompat.Builder(context, CHANNEL_AVAILABLE)
-                .setSmallIcon(R.drawable.ic_stat_timer)
-                .setContentTitle(context.getString(R.string.notif_available_title, label))
-                .setSilent(true)
-                .setAutoCancel(true)
-                .setContentIntent(context.packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
-                    PendingIntent.getActivity(context, packageName.hashCode(), launch, PendingIntent.FLAG_IMMUTABLE)
-                })
-                .build(),
-        )
-    }
-
     private fun post(id: Int, notification: android.app.Notification) {
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -163,12 +150,11 @@ class TimerNotifier @Inject constructor(@ApplicationContext private val context:
     private companion object {
         const val CHANNEL_RUNNING = "timer_running"
         const val CHANNEL_WARNING = "timer_warning"
-        const val CHANNEL_AVAILABLE = "timer_available"
+        const val RETIRED_CHANNEL_AVAILABLE = "timer_available"
         const val ID_RUNNING = 1001
         const val ID_WARNING = 1002
         const val ID_WATCHING = 1003
         const val ID_WATCH_WARNING = 1004
-        const val ID_AVAILABLE_BASE = 0x20000
         const val VIBRATE_MS = 250L
     }
 }

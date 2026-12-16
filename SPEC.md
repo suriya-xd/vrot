@@ -226,7 +226,7 @@ Each timed app gets a session budget; when it runs out the app is closed and loc
 - **Paused** → reset gap elapses without use → **Idle** (next open gets a full session).
 - **Running** → remaining hits 0 → `Enforcer.exit(TimeUp)` → **Locked** until `now + cooldown`.
 - **Locked** → app comes to foreground → immediate exit + block screen showing “Opens again at HH:mm” and a live countdown.
-- **Locked** → cooldown alarm fires → **Idle**; post a quiet notification “Instagram is available again”.
+- **Locked** → cooldown alarm fires → **Idle**, silently. *Decision (0.5.1): no “available again” notification; it would invite the user back into the app.*
 
 ```mermaid
 stateDiagram-v2

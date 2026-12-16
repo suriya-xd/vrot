@@ -29,7 +29,7 @@ class TimerAlarms @Inject constructor(@ApplicationContext private val context: C
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, intent)
         } else {
-            // Without exact alarms the "available again" notice may come a few minutes late; the lock itself
+            // Without exact alarms the stored state may be cleared a few minutes late; the lock itself
             // still ends on time because the engine checks the time on every open.
             alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, intent)
         }

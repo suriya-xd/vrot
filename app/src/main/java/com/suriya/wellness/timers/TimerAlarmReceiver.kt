@@ -5,19 +5,16 @@ import android.content.Context
 import android.content.Intent
 import com.suriya.wellness.data.shortform.ShortformRepository
 import com.suriya.wellness.data.timers.TimersRepository
-import com.suriya.wellness.data.usage.AppInfoProvider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** A cooldown ended: the app is Idle again; say so quietly and apply edits that waited for the lock. */
+/** A cooldown ended: the app is Idle again; apply edits that waited for the lock. Silent on purpose, see [TimerNotifier]. */
 @AndroidEntryPoint
 class TimerAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var timers: TimersRepository
-    @Inject lateinit var notifier: TimerNotifier
-    @Inject lateinit var appInfo: AppInfoProvider
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_UNLOCK) return
@@ -25,7 +22,7 @@ class TimerAlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (timers.unlockIfDue(packageName)) notifier.available(packageName, appInfo.label(packageName))
+                timers.unlockIfDue(packageName)
                 timers.applyDuePending()
             } finally {
                 pending.finish()

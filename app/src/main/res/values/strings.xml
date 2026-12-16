@@ -264,8 +264,6 @@
     <string name="channel_timer_running_body">Time left in the timed app you are using.</string>
     <string name="channel_timer_warning">Timer warnings</string>
     <string name="channel_timer_warning_body">A heads-up shortly before a timed app is closed.</string>
-    <string name="channel_timer_available">App available again</string>
-    <string name="channel_timer_available_body">When a locked app can be opened again.</string>
     <string name="notif_running_title">%1$s timer running</string>
     <string name="notif_running_body">Closes at %1$s if you stay</string>
     <plurals name="notif_warning_title">
@@ -277,7 +275,6 @@
     <string name="notif_watching_body">Counts down while a feed is open</string>
     <string name="notif_watch_warning_title">1 minute of watch time left</string>
     <string name="notif_watch_warning_body">Then Shorts and Reels are blocked until midnight.</string>
-    <string name="notif_available_title">%1$s is available again</string>
 
     <!-- Short-form counter and widget (F3) -->
     <plurals name="shortform_viewed">
