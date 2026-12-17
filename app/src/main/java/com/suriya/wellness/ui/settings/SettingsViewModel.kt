@@ -6,6 +6,8 @@ import com.suriya.wellness.data.model.ThemeMode
 import com.suriya.wellness.data.settings.AppSettings
 import com.suriya.wellness.data.settings.SettingsRepository
 import com.suriya.wellness.permissions.PermissionChecker
+import com.suriya.wellness.reports.ReportsState
+import com.suriya.wellness.reports.ReportsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,10 +23,15 @@ class SettingsViewModel @Inject constructor(
     permissionChecker: PermissionChecker,
     private val repo: SettingsRepository,
     private val clock: Clock,
+    reportsStore: ReportsStore,
 ) : ViewModel() {
     val status = permissionChecker.status
     val settings: StateFlow<AppSettings> =
         repo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
+    /** Only read for the Settings row; GitHub is never contacted from here. */
+    val reports: StateFlow<ReportsState> =
+        reportsStore.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsState())
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { repo.setTheme(mode) }
     fun setDynamicColor(on: Boolean) = viewModelScope.launch { repo.setDynamicColor(on) }

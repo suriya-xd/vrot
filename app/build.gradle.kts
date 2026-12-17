@@ -16,11 +16,19 @@ android {
         applicationId = "com.suriya.wellness"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.5.1"
+        versionCode = 8
+        versionName = "0.6.0"
+
+        // Optional GitHub reports (Settings → GitHub reports): Noty's OAuth App, device flow.
+        buildConfigField("String", "GITHUB_CLIENT_ID", "\"Ov23liegRfd4WTYsq3Cf\"")
+        buildConfigField("String", "REPO_NAME", "\"noetic-notes\"")
     }
 
     buildTypes {
+        debug {
+            // Testing never touches the real notes.
+            buildConfigField("String", "REPO_NAME", "\"noetic-notes-dev\"")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -36,6 +44,15 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    packaging {
+        resources {
+            // JGit's jars clash without these.
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*",
+                "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "plugin.properties", "about.html",
+            )
+        }
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -55,6 +72,7 @@ ksp {
 }
 
 dependencies {
+    implementation(project(":sync-core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))

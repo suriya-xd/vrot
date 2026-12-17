@@ -23,6 +23,11 @@ import com.suriya.wellness.data.usage.AppDayUsage
 import com.suriya.wellness.data.usage.DayUsage
 import com.suriya.wellness.permissions.PermissionChecker
 import com.suriya.wellness.permissions.PermissionStatus
+import com.suriya.wellness.reports.ReportsState
+import com.suriya.wellness.reports.ReportsStore
+import com.suriya.wellness.ui.reports.ReportsActions
+import com.suriya.wellness.ui.reports.ReportsContent
+import com.suriya.wellness.ui.reports.ReportsUi
 import com.suriya.wellness.ui.appdetail.AppDetailContent
 import com.suriya.wellness.ui.appdetail.AppDetailPeriod
 import com.suriya.wellness.ui.appdetail.AppDetailState
@@ -185,8 +190,15 @@ class ScreensRenderTest {
     fun settings() {
         val context = RuntimeEnvironment.getApplication()
         val store = PreferenceDataStoreFactory.create { File(context.cacheDir, "render.preferences_pb") }
-        val viewModel = SettingsViewModel(PermissionChecker(context), SettingsRepository(store), SystemClockSource())
-        draw("settings") { SettingsScreen({}, {}, {}, viewModel) }
+        val viewModel = SettingsViewModel(PermissionChecker(context), SettingsRepository(store), SystemClockSource(), ReportsStore(store))
+        draw("settings") { SettingsScreen({}, {}, {}, viewModel = viewModel) }
+    }
+
+    @Test
+    fun reports() {
+        draw("reports_off") { ReportsContent(ReportsUi(), {}, ReportsActions()) }
+        val on = ReportsState(enabled = true, login = "owner", workspace = "Personal", uploadedThrough = java.time.LocalDate.of(2026, 12, 16), lastSyncAt = 0)
+        draw("reports_on") { ReportsContent(ReportsUi(state = on, signedIn = true), {}, ReportsActions()) }
     }
 
     private fun draw(name: String, content: @Composable () -> Unit) {

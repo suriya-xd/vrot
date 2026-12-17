@@ -18,7 +18,7 @@ A personal, Android-only digital wellness app that tracks per-app screen time, k
 
 ### Non-goals (v1)
 
-- No cloud account, backend, analytics or ads. All data stays on the device.
+- No cloud account, backend, analytics or ads. All data stays on the device, unless the owner turns on the optional GitHub reports (F4), which upload one daily summary to their own private notes repository.
 - No iOS, no tablet-specific layouts, no Wear OS.
 - No parental-control or multi-user features.
 - No website / browser blocking (short-form inside Chrome, e.g. youtube.com/shorts, is a stretch goal, see Open questions).
@@ -306,6 +306,23 @@ Short-form screen: today's Viewed / Blocked per surface, a 7-day bar chart of Vi
 
 - Watching 10 Reels in Count-only mode shows 10 (±1) in the widget within 3 s of the last swipe.
 - The widget reads 0 after midnight without opening the app.
+
+## F4 — Optional daily reports to GitHub
+
+Off by default and never part of onboarding: the app works fully without it, and no network request is made until the owner turns it on in Settings → Reports → GitHub reports.
+
+### Setup
+- Sign in with GitHub's device flow (Noty's OAuth App, scopes `repo,read:user`): a short code to enter on github.com. Tokens are stored encrypted with an Android Keystore key.
+- Choose a workspace (branch) of the owner's private `noetic-notes` repository once, or create one. It is locked afterwards (shown read-only); signing out keeps it. Debug builds use `noetic-notes-dev`.
+
+### Reports
+- One Markdown note per finished day at `vrot/DD-Month-YY.md` (e.g. `vrot/16-December-26.md`), uploaded after midnight, written once and never overwritten.
+- Contents: total screen time; restricted apps (a session timer, or a feed set to Blocked) with their screen time, opens, reels scrolled and restriction; reels/shorts scrolled and blocked attempts per feed; every app's screen time and opens.
+- Restrictions are as set when the report is made (just after midnight).
+
+### Upload
+- Shared sync code (`sync-core`, as in Cents and Crax): one commit per sync on top of the branch head, never forced, rebuilt if Noty pushed meanwhile; only writes inside `vrot/`; stops if `.noetic/format.json` is newer than version 1; refuses a public repository.
+- Runs after the daily rollup, on launch and on "Sync now", when online; retries with backoff. Catches up on missed days (at most 30). Pauses without usage access rather than uploading an empty day.
 
 ## Data model
 

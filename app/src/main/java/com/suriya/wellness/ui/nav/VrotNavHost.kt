@@ -42,6 +42,7 @@ import com.suriya.wellness.ui.timers.AppPickerScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.suriya.wellness.ui.rules.RuleEditScreen
 import com.suriya.wellness.ui.rules.RuleListScreen
+import com.suriya.wellness.ui.reports.ReportsScreen
 import com.suriya.wellness.ui.settings.SettingsScreen
 import com.suriya.wellness.ui.stats.StatsActions
 import com.suriya.wellness.ui.stats.StatsMode
@@ -149,8 +150,10 @@ fun VrotNavHost(status: PermissionStatus, openShortform: Boolean = false, onShor
                     onBack = { nav.popBackStack() },
                     onOpenInspector = { nav.navigate(InspectorRoute) },
                     onOpenRules = { nav.navigate(RuleListRoute) },
+                    onOpenReports = { nav.navigate(ReportsRoute) },
                 )
             }
+            composable<ReportsRoute> { ReportsScreen(onBack = { nav.popBackStack() }) }
             composable<RuleListRoute> {
                 RuleListScreen(onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate(RuleEditRoute(id)) })
             }

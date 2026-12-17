@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object AppsRoute
 @Serializable data object StatsRoute
 @Serializable data object SettingsRoute
+@Serializable data object ReportsRoute
 
 /** One day's screen time; [date] is `yyyy-MM-dd`. */
 @Serializable data class DayRoute(val date: String)
