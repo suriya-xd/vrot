@@ -63,9 +63,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenInspector: () -> Unit,
     onOpenRules: () -> Unit,
+    onOpenReports: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val reports by viewModel.reports.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val request = rememberPermissionRequester()
     val snackbar = remember { SnackbarHostState() }
@@ -162,6 +164,19 @@ fun SettingsScreen(
                     onChange = viewModel::setDynamicColor,
                 )
             }
+            section(R.string.settings_section_reports) {
+                GroupItem(
+                    headline = stringResource(R.string.settings_reports),
+                    onClick = onOpenReports,
+                    supporting = {
+                        val ws = reports.workspace
+                        Text(
+                            if (reports.enabled && ws != null) stringResource(R.string.settings_reports_on, ws)
+                            else stringResource(R.string.settings_reports_off),
+                        )
+                    },
+                )
+            }
             if (settings.inspectorUnlocked) {
                 section(R.string.settings_section_developer) {
                     GroupItem(
@@ -180,7 +195,20 @@ fun SettingsScreen(
                 GroupItem(
                     headline = stringResource(R.string.settings_version),
                     onClick = {
-                        if (settings.inspectorUnlocked) {
+                        section(R.string.settings_section_reports) {
+                GroupItem(
+                    headline = stringResource(R.string.settings_reports),
+                    onClick = onOpenReports,
+                    supporting = {
+                        val ws = reports.workspace
+                        Text(
+                            if (reports.enabled && ws != null) stringResource(R.string.settings_reports_on, ws)
+                            else stringResource(R.string.settings_reports_off),
+                        )
+                    },
+                )
+            }
+            if (settings.inspectorUnlocked) {
                             scope.launch { snackbar.showSnackbar(alreadyMsg) }
                         } else if (++versionTaps >= TAPS_TO_UNLOCK) {
                             viewModel.unlockInspector()

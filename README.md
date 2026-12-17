@@ -1,8 +1,8 @@
 # Vrot
 
-A personal, Android-only digital wellness app: per-app screen time, a short-form (Shorts / Reels) blocker, per-app session timers with cooldown lockouts, and a daily short-form counter widget. Built from [SPEC.md](SPEC.md). Kotlin, Jetpack Compose, Material 3. Everything stays on the device.
+A personal, Android-only digital wellness app: per-app screen time, a short-form (Shorts / Reels) blocker, per-app session timers with cooldown lockouts, and a daily short-form counter widget. Built from [SPEC.md](SPEC.md). Kotlin, Jetpack Compose, Material 3. Everything stays on the device, unless you turn on the optional GitHub reports in Settings (SPEC F4).
 
-Status: M1–M6 done (M6 was built before M5 at the owner's request). 0.4.0 replaced the block screen's pauses (SPEC F1) with one daily watch time shared by all blocked feeds. 0.5.0 split the Limits tab into Shorts and Apps and moved short-video history into Stats. 0.5.1 removed the "available again" notification. Next: M7 (hardening). See SPEC.md → Build milestones.
+Status: M1–M6 done (M6 was built before M5 at the owner's request). 0.4.0 replaced the block screen's pauses (SPEC F1) with one daily watch time shared by all blocked feeds. 0.5.0 split the Limits tab into Shorts and Apps and moved short-video history into Stats. 0.5.1 removed the "available again" notification. 0.6.0 added optional daily reports to GitHub (Settings → Reports, SPEC F4), off by default. Next: M7 (hardening). See SPEC.md → Build milestones.
 
 ## Build
 

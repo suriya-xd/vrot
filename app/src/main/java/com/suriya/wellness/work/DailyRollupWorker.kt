@@ -11,6 +11,8 @@ import com.suriya.wellness.core.Clock
 import com.suriya.wellness.data.shortform.ShortformRepository
 import com.suriya.wellness.data.timers.TimersRepository
 import com.suriya.wellness.data.usage.UsageRepository
+import com.suriya.wellness.reports.ReportSyncWorker
+import com.suriya.wellness.reports.ReportsStore
 import com.suriya.wellness.widget.ShortsWidget
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -32,6 +34,7 @@ class DailyRollupWorker(context: Context, params: WorkerParameters) : CoroutineW
         fun usageRepository(): UsageRepository
         fun timersRepository(): TimersRepository
         fun shortformRepository(): ShortformRepository
+        fun reportsStore(): ReportsStore
     }
 
     override suspend fun doWork(): Result {
@@ -42,6 +45,8 @@ class DailyRollupWorker(context: Context, params: WorkerParameters) : CoroutineW
         deps.shortformRepository().applyDuePending()
         // Backup for the exact midnight alarm (MidnightAlarm), in case it was deferred.
         ShortsWidget().updateAll(applicationContext)
+        // Yesterday is final now: upload its report if GitHub reports are on (Settings).
+        if (deps.reportsStore().isEnabled()) ReportSyncWorker.enqueue(applicationContext)
         return Result.success()
     }
 

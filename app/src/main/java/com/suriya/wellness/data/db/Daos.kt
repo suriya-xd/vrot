@@ -88,6 +88,9 @@ interface ShortformDao {
     @Query("SELECT * FROM shortform_daily WHERE date BETWEEN :from AND :to")
     fun observeDailyBetween(from: String, to: String): Flow<List<ShortformDailyEntity>>
 
+    @Query("SELECT * FROM shortform_daily WHERE date BETWEEN :from AND :to")
+    suspend fun dailyRowsBetween(from: String, to: String): List<ShortformDailyEntity>
+
     @Query("SELECT COALESCE(SUM(viewed), 0) AS viewed, COALESCE(SUM(blocked), 0) AS blocked FROM shortform_daily WHERE date = :date")
     suspend fun totals(date: String): ShortformTotals
 
